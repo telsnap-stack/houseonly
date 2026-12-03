@@ -17,6 +17,7 @@ import { parseDistributorEmail, parseDbhEmail, parseSubwaxEmail, rdHtmlToText, r
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
+import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
 import { filasBloqueadas, bloqueoListen, esCsvDePruebas, resumenCarga, filasSinGenero } from "./preorder-listen.mjs";
 import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, portadaDe } from "./giftcard.mjs";
 import { GENRES, generosDeSeccion, pildorasDeSeccion, genreTag, generoDeTags, resolveGenre, clasificaValor, tagGeneroLibre } from "../houseonly-worker/houseonly-worker/src/lib/genres.mjs";
@@ -278,6 +279,9 @@ async function fetchLiveHandles() {
   // cambiar lo que devuelve a los demas.
   set.skuReal = new Map();
   set.handleDe = new Map();
+  // Titulo, artista y distribuidor de cada ficha: para ver el mismo disco con
+  // el catno escrito distinto por otro distribuidor (duplicados.mjs).
+  set.fichas = [];
   let cursor = null;
   let safety = 25; // up to 25 × 250 = 6250 products
   while (safety-- > 0) {
@@ -285,7 +289,7 @@ async function fetchLiveHandles() {
     const data = await shopifyQuery(`{
       products(first: 250${after}) {
         pageInfo { hasNextPage endCursor }
-        edges { node { handle variants(first: 1) { edges { node { sku } } } } }
+        edges { node { handle title vendor tags variants(first: 1) { edges { node { sku } } } } }
       }
     }`);
     const { edges, pageInfo } = data.products;
@@ -305,6 +309,8 @@ async function fetchLiveHandles() {
       const skuTal = e.node.variants?.edges?.[0]?.node?.sku || '';
       const sku = rdKey(skuTal);
       if (sku) set.add(sku);
+      set.fichas.push({ sku: skuTal, handle: e.node.handle, title: e.node.title, artist: e.node.vendor,
+        source: ((e.node.tags || []).find(t => /^source:/i.test(t)) || '').slice(7).toLowerCase() });
       // Handle tal cual, por clave: la bandeja dice "en tienda como <handle>".
       for (const k of [h, sku].filter(Boolean)) if (!set.handleDe.has(k)) set.handleDe.set(k, e.node.handle);
       if (skuTal) for (const k of [h, sku].filter(Boolean)) {
@@ -11363,15 +11369,27 @@ function PreorderImporter() {
     const clavesUnlisted = new Set(unlisted.map(u => rdKey(u.sku)).filter(Boolean));
     const skuUnlisted = new Map(unlisted.map(u => [rdKey(u.sku), u.sku]));
     const indice = indiceTienda([...live, ...clavesUnlisted]);
+    // El mismo disco con el catno escrito distinto por otro distribuidor
+    // (MO50 de Rubadub = M050 de W&S): duplicados.mjs, por titulo + artista +
+    // catno casi igual. Si lo que llega manda sobre lo que hay (W&S sobre
+    // Rubadub) no se bloquea: se avisa de que ficha borrar.
+    const fichasTienda = indiceFichas(live.fichas);
+    const dupLote = duplicadosEnLote([...best.values()].filter(r => !buscaEnTienda(indice, r.catno)));
     const all = [...best.values()].map(r => {
       const como = buscaEnTienda(indice, r.catno);
       const esUnlisted = !!como && clavesUnlisted.has(como) && !live.has(como);
+      const dup = como ? null : buscaDuplicado(fichasTienda, r);
+      const manda = !!dup && prioridadFuente(r.source) < prioridadFuente(dup.source);
+      const jefe = como ? null : dupLote.get(rdKey(r.catno));
       return {
       ...r,
-      _live: !!como,
+      _live: !!como || (!!dup && !manda),
       _unlisted: esUnlisted,
+      _dupSustituye: manda ? `${dup.sku || dup.handle}${dup.source ? ` (${dup.source})` : ''}` : '',
+      _dupDe: jefe ? `${jefe.catno}${jefe.source ? ` (${jefe.source})` : ''}` : '',
       // Con que SKU encajo cuando no es el mismo catno: se ve en "ya en tienda".
-      _liveComo: como && como !== rdKey(r.catno) ? (live.skuReal?.get(como) || skuUnlisted.get(como) || como) : '',
+      _liveComo: dup && !manda ? (dup.sku || dup.handle)
+        : como && como !== rdKey(r.catno) ? (live.skuReal?.get(como) || skuUnlisted.get(como) || como) : '',
       _ordSrcs: r._ordSrcs || (r._ordered ? [r.source] : []),
       };
     });
@@ -11387,8 +11405,9 @@ function PreorderImporter() {
     const { visibles } = clasificaFilas(all, { enTienda: k => live.has(k), rechazos });
 
     setMailRows(all);
-    // Solo se marcan solos los pedidos que se ven: un rechazado no se cuela.
-    setMailPick(Object.fromEntries(visibles.map(r => [rdKey(r.catno), !!r._ordered])));
+    // Solo se marcan solos los pedidos que se ven: un rechazado no se cuela, ni
+    // un duplicado de otro distribuidor.
+    setMailPick(Object.fromEntries(visibles.map(r => [rdKey(r.catno), !!r._ordered && !r._live && !r._dupDe])));
     setMailBusy('');
     if (!all.length) setMailError('No salió ningún release del archivo.');
   };
@@ -11436,8 +11455,17 @@ function PreorderImporter() {
     const skuUnlisted = new Map(unlisted.map(u => [rdKey(u.sku), u.sku]));
     const indice = indiceTienda([...live, ...clavesUnlisted]);
     const filas = [];
+    const fichasTienda = indiceFichas(live.fichas);
     for (const d of discos) {
       const como = buscaEnTienda(indice, d.catno);
+      // Mismo disco con otro catno (duplicados.mjs). La bandeja no trae W&S,
+      // asi que lo que hay en la tienda nunca pierde contra lo que llega aqui
+      // salvo que la prioridad diga otra cosa.
+      const dup = como ? null : buscaDuplicado(fichasTienda, { catno: d.catno, title: d.title, artist: d.artist });
+      if (dup && !(prioridadFuente(String(d.distribuidor || '').toLowerCase()) < prioridadFuente(dup.source))) {
+        out.enTienda.push({ clave: d.clave, catno: d.catno, como: dup.sku || dup.handle, handle: dup.handle });
+        continue;
+      }
       if (como) {
         out.enTienda.push({ clave: d.clave, catno: d.catno, como: live.skuReal?.get(como) || skuUnlisted.get(como) || como,
           handle: live.handleDe?.get(como) || (clavesUnlisted.has(como) ? `${skuUnlisted.get(como) || como} (unlisted)` : '') });
@@ -11506,7 +11534,7 @@ function PreorderImporter() {
     // texto por esto. Se queda en el manifest para que process() pueda usarla.
     const clean = picked.map(({ _gbp, _warnings, _digest, _email, _emailDate, _rank, _ordered,
                                 _live, _qty, _ready, _ordSrcs, _trackers,
-                                _liveComo, _rechazadoEl, _fechaPedido, _unlisted, ...row }) => row);
+                                _liveComo, _rechazadoEl, _fechaPedido, _unlisted, _dupSustituye, _dupDe, ...row }) => row);
     setManifest(prev => {
       const byCatno = new Map(prev.map(r => [r.catno.toUpperCase(), r]));
       for (const row of clean) byCatno.set(row.catno.toUpperCase(), row);
@@ -12117,7 +12145,7 @@ function PreorderImporter() {
                 const on = !!mailPick[k];
                 // El mismo disco pedido a dos distribuidores llega dos veces.
                 const dup = (r._ordSrcs||[]).length > 1;
-                const bloqueada = r._live || r._added;
+                const bloqueada = r._live || r._added || !!r._dupDe;
                 const enCarpeta = !!(zipDir && zipDir.idx.has(k));
                 const col = r._live?S.muted:r._ordered?S.accent:S.danger;
                 return (
@@ -12183,6 +12211,8 @@ function PreorderImporter() {
                       </span>);
                   })()}
                   {r._liveComo&&<span title="Mismo disco con otro sufijo o ceros en Shopify" style={{fontSize:8,color:S.muted,flexShrink:0,whiteSpace:'nowrap'}}>en tienda como {r._liveComo}</span>}
+                  {r._dupDe&&<span title="El mismo disco anunciado por otro distribuidor en este lote: entra solo el que manda (W&S sobre Rubadub)" style={{fontSize:8,color:'#ff8800',fontWeight:700,flexShrink:0,whiteSpace:'nowrap'}}>duplicado de {r._dupDe}</span>}
+                  {r._dupSustituye&&<span title="Ya está en la tienda desde otro distribuidor con el catno escrito distinto. W&S manda: si cargas este, borra la otra ficha en Shopify" style={{fontSize:8,color:'#ff8800',fontWeight:700,flexShrink:0,whiteSpace:'nowrap'}}>duplica a {r._dupSustituye} — bórrala al cargar este</span>}
                   {r._rechazadoEl&&<span title={`"No, por ahora" caducado: pasaron ${DIAS_RECHAZO_TEMPORAL} días`} style={{fontSize:8,color:'#ff8800',flexShrink:0,whiteSpace:'nowrap'}}>rechazado el {fechaCorta(r._rechazadoEl)}</span>}
                   {!r._live && !r._added && (
                     <>
