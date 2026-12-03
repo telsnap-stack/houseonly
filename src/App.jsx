@@ -10340,7 +10340,7 @@ function ListenInbox({ onCargar, ultimaCarga }) {
     try {
       let nuevos = 0, vueltas = 0, quedan = true;
       while (quedan && vueltas++ < 12) {
-        const r = await fetchAdmin(`${WORKER_URL}?action=listen-run&fuente=SUBWAX&dias=14&reabrir=1`, { method: 'POST' });
+        const r = await fetch(`${WORKER_URL}?action=listen-run&fuente=SUBWAX&dias=14&reabrir=1`, { method: 'POST', headers: { 'Authorization': `Bearer ${secret}` } });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
         nuevos += d.nuevos || 0;
