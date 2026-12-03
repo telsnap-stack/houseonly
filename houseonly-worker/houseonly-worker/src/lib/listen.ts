@@ -753,7 +753,7 @@ export async function leeTienda(env: ListenEnv): Promise<Tienda> {
   throw new Error('Shopify products: demasiadas paginas');
 }
 
-export async function runListenIngest(env: ListenEnv, opts: { force?: boolean; now?: Date; dias?: number; fuente?: string } = {}): Promise<ListenRunResult> {
+export async function runListenIngest(env: ListenEnv, opts: { force?: boolean; now?: Date; dias?: number; fuente?: string; reabrir?: boolean } = {}): Promise<ListenRunResult> {
   const now = opts.now || new Date();
   const mode = (await env.SYNC_STATE.get(MODE_KEY)) || 'off';
   const out: ListenRunResult = {
@@ -779,7 +779,9 @@ export async function runListenIngest(env: ListenEnv, opts: { force?: boolean; n
     if (n > 0 && out.quedan) break;
     let intentos = 0;
     for (const email of fase.emails) {
-      if (await env.SYNC_STATE.get(MAIL_PREFIX + email.name)) continue;
+      // reabrir: vuelve a leer correos ya cerrados. Lo que ya esta en la bandeja
+      // (o rechazado, o en la tienda) se salta igual; solo entra lo que falto.
+      if (!opts.reabrir && await env.SYNC_STATE.get(MAIL_PREFIX + email.name)) continue;
       if (intentos >= fase.tope) { out.quedan = true; break; }
       out.emails_vistos++;
       const html = await env.EMAILS.get(`msg:${email.name}`);
@@ -1562,7 +1564,9 @@ export async function handleListenRepair(env: ListenEnv, autorizado: boolean, re
  * Pasada a mano. Opcional, solo aqui (el cron no los usa): ?dias=N (1-14) amplia
  * la ventana de emails y ?fuente=DBH la limita a un distribuidor, para probar
  * una fuente nueva con sus emails de la ultima semana. Ojo: los Dropbox de
- * Rubadub de hace mas de 3 dias pueden haber caducado.
+ * Rubadub de hace mas de 3 dias pueden haber caducado. ?reabrir=1 vuelve a leer
+ * los correos ya cerrados (2026-12-03: fichas de Subwax que el parser se salto);
+ * lo que ya esta en la bandeja no se toca.
  */
 export async function handleListenRun(env: ListenEnv, autorizado: boolean, request?: Request): Promise<Response> {
   if (!autorizado) return json({ error: 'unauthorized' }, 401);
@@ -1570,5 +1574,5 @@ export async function handleListenRun(env: ListenEnv, autorizado: boolean, reque
   const dias = q.has('dias') ? Math.min(14, Math.max(1, Math.floor(Number(q.get('dias')) || 0))) : undefined;
   const fuente = (q.get('fuente') || '').toUpperCase();
   if (fuente && !LISTEN_SOURCES[fuente]) return json({ error: `fuente desconocida: ${fuente}` }, 400);
-  return json({ ok: true, ...(await runListenIngest(env, { force: true, dias, fuente })) });
+  return json({ ok: true, ...(await runListenIngest(env, { force: true, dias, fuente, reabrir: q.get('reabrir') === '1' })) });
 }

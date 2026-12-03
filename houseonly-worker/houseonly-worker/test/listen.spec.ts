@@ -130,6 +130,26 @@ describe("parseSubwaxEmail", () => {
 		expect(rows[1]).toMatchObject({ artist: "Squash", title: "Big Motion (Incl. Sleeper & Baby Rollén Remixes)", coverUrl: "https://mcusercontent.com/x/images/ficha2.jpeg" });
 		expect(rows[0]._gbp).toBeUndefined();
 	});
+
+	// Semana 49/2026: el precio en un <div> aparte (MOD001), la prosa en <div>
+	// anidados (SQZ001) y una nota tras el precio. Antes MOD001 y SQZ001 se
+	// perdian y la ficha siguiente salia con artista "Price: … --> Various".
+	it("precio en un div aparte y prosa en divs anidados: ni se pierde la ficha ni contamina a la siguiente", () => {
+		const precio = (p: string, zip: string, nota = "") => `<div><span><strong>Price: ${p}€ / </strong></span><strong><span><a href="https://x/clips">Audio clips</a></span></strong> / <span><strong><a href="https://x/${zip}">Download files</a></strong>${nota}</span></div>`;
+		const celda = (img: string, dentro: string) => `<img src="https://mcusercontent.com/x/images/${img}.jpeg"><table><tbody><tr><td class="mcnTextContent">${dentro}</td></tr></tbody></table>\n<!--\n<hr class="mcnDividerContent" />\n-->`;
+		const html = [
+			celda("mod", `<div><span><strong><span>BODJ - Methods of Control EP</span></strong></span><br>\n<span>MOD001 - 12" Vinyl - Methods of Dance</span>\n<p><span>Prosa de MOD001.</span></p>\n</div>\n${precio("8,99", "zipmod", "<br><em><span>Collecting pre-orders for a limited time only.</span></em>")}`),
+			celda("mth", `<div><span><strong><span>Various - MITHRA 004</span></strong></span><br>\n<span>MTHRA005 - 12" Vinyl - Mithra Records</span>\n<p><span>Prosa de MTHRA005.</span><br><span><strong>Price: 9,69€ / </strong></span><a href="https://x/zipmth">Download files</a></p></div>`),
+			celda("sqz", `<div><span><strong><span>Nathan Coles - The Shack (Reissue)</span></strong></span><br>\n<span>SQZ001 - 12" Vinyl - Lemon Squeezer Records</span>\n<div class="sc-text-body"><div><p><span>Prosa de SQZ001.</span></p></div></div></div>\n${precio("8,49", "zipsqz")}`),
+		].join("\n");
+		const rows = parseSubwaxEmail(html);
+		expect(rows.map(r => [r.catno, r.artist, r.title, r.dealerPrice, r._zipLinks[0], r.coverUrl.split("/").pop()])).toEqual([
+			["MOD001", "BODJ", "Methods of Control EP", 8.99, "https://x/zipmod", "mod.jpeg"],
+			["MTHRA005", "Various", "MITHRA 004", 9.69, "https://x/zipmth", "mth.jpeg"],
+			["SQZ001", "Nathan Coles", "The Shack (Reissue)", 8.49, "https://x/zipsqz", "sqz.jpeg"],
+		]);
+		expect(rows.map(r => r._desc)).toEqual(["Prosa de MOD001.", "Prosa de MTHRA005.", "Prosa de SQZ001."]);
+	});
 });
 
 describe("listen: qué emails y qué ficheros", () => {
@@ -203,6 +223,8 @@ describe("listen: ingesta", () => {
 		// Otro email (una revision) del mismo disco: no se baja otra vez.
 		await archiva("RD__UPDATE-Test---TST-001__2026-11-02.html", rdEmail("TST-001"), "2026-11-02");
 		expect(await runListenIngest(E, { now: NOW })).toMatchObject({ nuevos: 0, saltados: { duplicado: 1 } });
+		// reabrir: los correos cerrados se vuelven a leer, y lo que ya esta no entra otra vez.
+		expect(await runListenIngest(E, { now: NOW, reabrir: true })).toMatchObject({ nuevos: 0, emails_vistos: 2, saltados: { duplicado: 2 } });
 	});
 
 	it("guarda el _promotext.txt y el SALESPAPER.pdf si el ZIP los trae, y listen-list los firma", async () => {
