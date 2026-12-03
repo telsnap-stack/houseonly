@@ -3739,7 +3739,7 @@ function ZipImporter() {
           _alreadyLive: estaEnTienda(vivos, catno),
           'Handle': handle, 'Title': title || catno, 'Body (HTML)': `${descHtml}${audioHtml}`, 'Vendor': artist,
           'Product Category': 'Media > Music & Sound Recordings > Vinyl', 'Type': '',
-          'Tags': ['vinyl', 'source:ws', label ? `label:${label}` : '', ...tagsDeGenero(genre, { sku: catno, title }).tags, String(year)].filter(Boolean).join(', '),
+          'Tags': ['vinyl', 'source:ws', label ? tagSello(label) : '', ...tagsDeGenero(genre, { sku: catno, title }).tags, String(year)].filter(Boolean).join(', '),
           'Published': 'TRUE', 'Option1 Name': 'Title', 'Option1 Value': 'Default Title', 'Option1 Linked To': '',
           'Option2 Name': '', 'Option2 Value': '', 'Option2 Linked To': '',
           'Option3 Name': '', 'Option3 Value': '', 'Option3 Linked To': '',
@@ -4136,7 +4136,7 @@ function TripleVisionImporter() {
         const handle = key.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'');
         const descHtml  = buildDescriptionHtml({ artist, title, label, year, tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}</script>` : '';
-        const tags = ['vinyl','source:tv', label?`label:${label}`:'', ...tagsDeGenero(genre, { sku: key, title }).tags, 'dnb', String(year)]
+        const tags = ['vinyl','source:tv', label?tagSello(label):'', ...tagsDeGenero(genre, { sku: key, title }).tags, 'dnb', String(year)]
           .filter(Boolean).join(', ');
 
         processed.push({
@@ -4928,7 +4928,7 @@ function RubadubImporter() {
         const handle = key.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'');
         const descHtml  = buildDescriptionHtml({ artist, title, label, year:'', tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}</script>` : '';
-        const tags = ['vinyl','source:rd', label?`label:${label}`:'', ...genero.tags(key, pdfGenre, { sku: key, title: inv.name || key })].filter(Boolean).join(', ');
+        const tags = ['vinyl','source:rd', label?tagSello(label):'', ...genero.tags(key, pdfGenre, { sku: key, title: inv.name || key })].filter(Boolean).join(', ');
 
         // Compared on the normalized key, so "YORE-011LTD" on the invoice finds
         // the live product whether it was created as yore011ltd or yore-011ltd.
@@ -5726,7 +5726,7 @@ function DBHImporter() {
         const descHtml  = buildDescriptionHtml({ artist, title, label, year, tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}<\/script>` : '';
 
-        const shopifyTags = ['vinyl','source:dbh', label?`label:${label}`:'', ...tagsDeGenero(genre, { sku: catno, title, libre: true }).tags, String(year), tags?tags:''].filter(Boolean).join(', ');
+        const shopifyTags = ['vinyl','source:dbh', label?tagSello(label):'', ...tagsDeGenero(genre, { sku: catno, title, libre: true }).tags, String(year), tags?tags:''].filter(Boolean).join(', ');
 
         processed.push({
           _catno: catno, _title: title, _artist: artist,
@@ -6722,7 +6722,7 @@ function MotherTongueImporter() {
         // Escribia `source:kudos` por un copia y pega: este es el de Mother
         // Tongue y sus discos deben decirlo.
         const tagParts = ['vinyl', 'source:mt'];
-        if (labelClean) tagParts.push(`label:${labelClean}`);
+        if (labelClean) tagParts.push(tagSello(labelClean));
         tagParts.push(...tagsDeGenero((genres || []).join(', '), { sku: item.catno, title: meta.title || item.catno }).tags);
         tagParts.push(String(new Date().getFullYear()));
         const shopifyTags = tagParts.join(', ');
@@ -7255,7 +7255,7 @@ function RushHourImporter() {
         const genres = genresFromTag(meta.tag);
         // Escribia `source:mt`, que es el de Mother Tongue. Este es Rush Hour.
         const tagParts = ['vinyl', 'source:rh'];
-        if (label) tagParts.push(`label:${label}`);
+        if (label) tagParts.push(tagSello(label));
         tagParts.push(...tagsDeGenero((genres || []).join(', '), { sku: catno, title }).tags);
         if (year) tagParts.push(String(year));
         const shopifyTags = tagParts.join(', ');
@@ -10331,6 +10331,27 @@ function ListenInbox({ onCargar, ultimaCarga }) {
     finally { setPidiendo(''); }
   };
 
+  // Fichas que una pasada se salto (2026-12-03: el parser de Subwax perdia las
+  // que traen el precio en un <div> aparte). El worker reabre los correos ya
+  // cerrados; va por tandas (su tope por pasada) hasta que no quede nada.
+  const [repasando, setRepasando] = useState(false);
+  const repasarSubwax = async () => {
+    setRepasando(true); setErr('');
+    try {
+      let nuevos = 0, vueltas = 0, quedan = true;
+      while (quedan && vueltas++ < 12) {
+        const r = await fetchAdmin(`${WORKER_URL}?action=listen-run&fuente=SUBWAX&dias=14&reabrir=1`, { method: 'POST' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        nuevos += d.nuevos || 0;
+        quedan = !!d.quedan;
+        setAviso(`Repasar Subwax — ${nuevos} disco(s) nuevos${quedan ? ', sigue…' : '.'}`);
+      }
+      await cargarVista(vista);
+    } catch (e) { setErr(`Repasar Subwax: ${e.message}`); }
+    finally { setRepasando(false); }
+  };
+
   // "Cargar elegidos": TODOS los elegidos (no solo la pagina abierta) al
   // manifest del Pre-order. Solo mete filas; "cargado" lo marca "List pre-orders".
   // La lista de KV puede ir hasta 60 s por detras de una decision recien tomada
@@ -10553,6 +10574,9 @@ function ListenInbox({ onCargar, ultimaCarga }) {
               ? <span style={{ ...btn, color: S.accent, borderColor: `${S.accent}55`, cursor: 'default' }}>✓ {todoAnadido?.vista === vista ? todoAnadido.n : pistasVisibles} en cola</span>
               : <button onClick={() => setTodoAnadido({ vista, n: aCola(conAudio) })} style={btn}>+ todo a la cola ({pistasVisibles} pistas)</button>)}
             <button onClick={() => cargarVista(vista)} disabled={cargando} style={btn}>{cargando ? '…' : '↻ recargar'}</button>
+            <button onClick={repasarSubwax} disabled={repasando} style={btn}
+              title="Vuelve a leer los correos de Subwax de los últimos 14 días. Lo que ya está en la bandeja, rechazado o en la tienda no se toca: solo entra lo que faltó.">
+              {repasando ? 'Repasando…' : '↻ repasar Subwax (14 días)'}</button>
           </div>
           {promote?.pruebas && <div style={{ marginBottom: 10, padding: '6px 10px', border: '1px solid #ff880077', background: '#1a1000', borderRadius: 2, fontSize: 10, color: '#ff8800', fontWeight: 700 }}>
             CSV de pruebas: "List pre-orders" copia el audio a {promote.audio} y {promote.covers}. No importes ese CSV en Shopify.
@@ -11877,7 +11901,7 @@ function PreorderImporter() {
         const tagList = [
           'vinyl',
           `source:${m.source || 'dbh'}`,
-          label ? `label:${label}` : '',
+          label ? tagSello(label) : '',
           ...tagsDeGenero(genre, { sku: m.catno || '', title: m.title || '', libre: m.source === 'dbh' }).tags,
           ...dnbTagsFor(m.source, genre),
           year ? String(year) : '',
@@ -11947,7 +11971,7 @@ function PreorderImporter() {
   const tagsForRow = (r) => [
     'vinyl',
     `source:${r._source || 'dbh'}`,
-    r._label ? `label:${r._label}` : '',
+    r._label ? tagSello(r._label) : '',
     ...tagsDeGenero(r._genre, { sku: r._catno || '', title: r._title || '', libre: r._source === 'dbh' }).tags,
     ...dnbTagsFor(r._source, r._genre),
     r._year || '',
@@ -13079,6 +13103,10 @@ async function cargarEnTienda() {
   catch (e) { const s = new Set(); s.skuReal = new Map(); s.error = e?.message || 'error'; return s; }
 }
 const estaEnTienda = (live, catno) => !!live && live.has(rdKey(catno));
+
+// Tag del sello. Shopify separa los tags por comas: "Dance, Shake, Swing!"
+// entraba como tres tags (label:Dance, Shake, Swing!). La coma pasa a espacio.
+const tagSello = (label) => `label:${String(label || '').replace(/\s*,\s*/g, ' ').replace(/\s+/g, ' ').trim()}`;
 
 // El numero de un documento como clave del libro de stock ("962/2026" no vale).
 const claveDocumento = (prefijo, numero) =>

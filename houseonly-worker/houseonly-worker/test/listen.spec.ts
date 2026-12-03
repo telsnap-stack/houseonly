@@ -223,6 +223,8 @@ describe("listen: ingesta", () => {
 		// Otro email (una revision) del mismo disco: no se baja otra vez.
 		await archiva("RD__UPDATE-Test---TST-001__2026-11-02.html", rdEmail("TST-001"), "2026-11-02");
 		expect(await runListenIngest(E, { now: NOW })).toMatchObject({ nuevos: 0, saltados: { duplicado: 1 } });
+		// reabrir: los correos cerrados se vuelven a leer, y lo que ya esta no entra otra vez.
+		expect(await runListenIngest(E, { now: NOW, reabrir: true })).toMatchObject({ nuevos: 0, emails_vistos: 2, saltados: { duplicado: 2 } });
 	});
 
 	it("guarda el _promotext.txt y el SALESPAPER.pdf si el ZIP los trae, y listen-list los firma", async () => {

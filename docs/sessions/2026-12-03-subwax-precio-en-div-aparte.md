@@ -31,9 +31,17 @@ hasta el final de su celda o la ficha siguiente. Test nuevo en
 El módulo lo comparten el worker (bandeja de escucha) y el tab Pre-order: hace
 falta desplegar los dos.
 
+## Añadido después (mismo PR)
+
+- **Sellos con coma**: `tagSello()` en `src/App.jsx`, usado por los ocho sitios
+  que montan el tag `label:` — la coma pasa a espacio ("Dance, Shake, Swing!" →
+  `label:Dance Shake Swing!`), en vez de partirse en tres tags.
+- **Recuperar lo que la bandeja se saltó**: `listen-run` acepta `&reabrir=1`
+  (vuelve a leer correos ya cerrados; lo que ya está en la bandeja, rechazado o
+  en la tienda se salta igual). En la bandeja, botón «↻ repasar Subwax
+  (14 días)», que lo llama por tandas hasta que no queda nada. 14 días es el
+  tope de `listen-run`: lo anterior no se recupera por aquí.
+
 ## Pendiente
 
-- Las fichas de Subwax que la bandeja se saltó estas semanas no entran solas:
-  la ingesta no vuelve a abrir correos ya vistos.
-- Un sello con coma ("Dance, Shake, Swing!") se parte en varios tags al generar
-  el CSV. Sin tocar.
+- Desplegar worker y frontend, y pulsar «repasar Subwax» una vez.
