@@ -17,7 +17,12 @@
  * so it never duplicates and never misses one. The .html it writes is the raw
  * email HTML body — exactly what the importer's builders parse.
  *
- * CHANGES vs previous version (2026-11-10):
+ * CHANGES vs previous version (2026-12-03):
+ *  - NEW: fuentes TVORD (confirmaciones de pedido reenviadas + shelf list de
+ *    Triple Vision) y DBHORD ("Your Order has been received"). Ya desplegado
+ *    en Apps Script el 2026-12-03.
+ *
+ * CHANGES vs version of 2026-11-10:
  *  - DBH: fuera la lista de asuntos (Upcoming, Out soon, Shipping this week,
  *    Newsletter). Ahora entra todo noreply@dbh-music.com salvo recibos ("has
  *    been received", "has been shipped") y cuenta ("account data"). Con la
@@ -153,6 +158,27 @@ var SOURCES = [
     // forwarded by Eduardo from emontagut@houseonly.store. Invoices excluded.
     query: 'from:emontagut@houseonly.store "Kudos Distribution" ' +
            '-subject:invoice -has:attachment'
+  }  },
+  {
+    prefix: 'TVORD',
+    // Triple Vision, senal de pedido (2026-12-03). Dos correos:
+    //  - la confirmacion "Telsnap S.L. (House Only) Order #NNN", que llega al
+    //    Gmail personal y Eduardo reenvia aqui (lleva "OrderID" en el cuerpo);
+    //  - el shelf list semanal "Shelf-list, Backorders & Missing Titles", que
+    //    llega a houseonly.store y tambien se reenvia.
+    // Sustituye a saveShelfList.gs, cuyo filtro (/shelf\s*list/) dejo de casar
+    // cuando TV cambio el asunto a "Shelf-list" con guion: el ultimo TVORD
+    // archivado era del 24-08.
+    query: '{from:sales@triplevision.nl from:eduardo.montagut@gmail.com ' +
+           'from:emontagut@houseonly.store} {"OrderID" "Shelf-list"} ' +
+           '"sales@triplevision.nl"'
+  },
+  {
+    prefix: 'DBHORD',
+    // DBH, senal de pedido (2026-12-03): "Your Order has been received", con
+    // la tabla de lo pedido. La fuente DBH lo excluye como recibo; aqui entra
+    // con su propio prefijo para que el tab Pre-order lo pinte en verde.
+    query: 'from:noreply@dbh-music.com subject:"Your Order has been received"'
   }
 ];
 

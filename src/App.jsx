@@ -14,6 +14,8 @@ import { makeSlug, artistaDeVendor, tituloFicha, metaDeTags, relacionadas, consu
 import { POLICY_PAGES, CONTACT_LINKS, BUSINESS, BUSINESS_LINE, ABOUT_PAGE, TAX_NOTE, policyPageFor } from "./policies.mjs";
 // Rechazos del tab Pre-order: el mismo modulo que guarda el worker.
 import { parseDistributorEmail, parseDbhEmail, parseSubwaxEmail, rdHtmlToText, rdCleanDropbox, decodeHtmlEntities, RD_DIGEST_PRESALES, MAIL_DIGEST, MAIL_REVISION, MAIL_ORDER, FUENTES_REENVIO, RD_GBP_EUR } from "../houseonly-worker/houseonly-worker/src/lib/distributor-email.mjs";
+// Señales de pedido de TV (confirmacion + shelf list) y DBH: lib/order-signals.mjs.
+import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly-worker/src/lib/order-signals.mjs";
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
@@ -9578,38 +9580,11 @@ function parseWsOrder(rawHtml) {
   return { order: num ? num[1] : '', items };
 }
 
-// ── SEÑAL DE PEDIDO: TRIPLE VISION ─────────────────────────────
-// El shelf list semanal (TVORD__) es la lista de lo reservado. En texto plano
-// cada linea de la tabla cae en su propia fila:
-//   catno / descripcion / pedidos / listos / precio unidad / total
-// "Ready" es lo que ya esta fisicamente listo para salir, que no es lo mismo que
-// lo pedido: un 2/0 significa que lo pediste y aun no ha llegado a su almacen.
-// Es ACUMULATIVO: refleja todo lo reservado hasta la fecha, no solo la semana.
-function parseTvShelfList(rawHtml) {
-  const text = rdHtmlToText(String(rawHtml || ''));
-  const L = text.split('\n').map((x) => x.trim()).filter(Boolean);
-  const total = text.match(/Total amount of records:\s*(\d+)/i);
-  const items = [];
-  for (let i = 0; i < L.length - 5; i++) {
-    if (!/^[A-Z0-9][A-Za-z0-9._#/-]{2,}$/.test(L[i])) continue;
-    const [desc, ped, lis, pu, tt] = [L[i+1], L[i+2], L[i+3], L[i+4], L[i+5]];
-    if (!/^\d+$/.test(ped) || !/^\d+$/.test(lis) || !/^[\d.]+$/.test(pu) || !/^[\d.]+$/.test(tt)) continue;
-    // Algunas lineas del shelf list vienen sin artista (" - Sweet Terrorist EP"),
-    // y partir por " - " dejaba artista vacio y el titulo empezando por guion.
-    const limpio = String(desc).replace(/^\s*[-–]\s*/, '').trim();
-    const [artist, ...resto] = limpio.split(/\s+-\s+/);
-    items.push({
-      catno: L[i],
-      artist: resto.length ? artist.trim() : '',
-      title: resto.length ? resto.join(' - ').trim() : limpio,
-      qty: parseInt(ped, 10),
-      ready: parseInt(lis, 10),
-      dealerPrice: Number(pu) || null,
-    });
-    i += 5;
-  }
-  return { total: total ? parseInt(total[1], 10) : null, items };
-}
+// ── SEÑAL DE PEDIDO: TRIPLE VISION Y DBH ───────────────────────
+// Viven en lib/order-signals.mjs (parseTvOrderSignal, parseDbhOrder), con sus
+// tests: TVORD__ es la confirmacion de pedido reenviada o el shelf list
+// semanal (acumulativo, con backorders); DBHORD__ es el "Your Order has been
+// received" de DBH.
 
 // ── CARPETA LOCAL DE PROMOPACKS ────────────────────────────────
 // Los ZIP ya estan bajados en Google Drive (Assets/{distribuidor}/). Leerlos de
@@ -9780,7 +9755,7 @@ async function mailFetchBody(secret, name) {
 // Sirve para ver de un vistazo si el Apps Script ha dejado de empujar: estuvo
 // parado del 28-08 al 16-09 sin que nada lo dijera.
 const MAIL_DISTRIBUIDOR = { RD: 'Rubadub', RDORD: 'Rubadub', TV: 'Triple Vision', TVORD: 'Triple Vision',
-                            WS: 'W&S', WSORD: 'W&S', DBH: 'DBH', MT: 'Mother Tongue', KUDOS: 'Kudos' };
+                            WS: 'W&S', WSORD: 'W&S', DBH: 'DBH', DBHORD: 'DBH', MT: 'Mother Tongue', KUDOS: 'Kudos' };
 function mailFreshness(idx) {
   const out = {};
   for (const e of idx || []) {
@@ -9936,6 +9911,8 @@ const MAIL_SOURCES = {
   SUBWAX: { label: 'Subwax',       kind: 'material' },
   WSORD: { label: 'W&S · pedido',  kind: 'pedido'   },
   RDORD: { label: 'RD · pedido',   kind: 'pedido'   },
+  TVORD: { label: 'TV · pedido',   kind: 'pedido'   },
+  DBHORD: { label: 'DBH · pedido', kind: 'pedido'   },
   // Llegan como Fwd de Eduardo (ver FUENTES_REENVIO): sin parser todavia, se
   // listan como material para verlos en la tabla.
   MT:    { label: 'Mother Tongue', kind: 'material' },
@@ -11240,7 +11217,7 @@ function PreorderImporter() {
     // El total se fija ANTES de empezar y cuenta las cuatro fases. Si solo se
     // cuenta el material, los primeros segundos —leer las señales de pedido— se
     // pasan en "0/0" y el boton parece colgado.
-    const nSeñales = mailIdx.filter(e => ['WSORD','TVORD'].includes(e.prefix)).length
+    const nSeñales = mailIdx.filter(e => ['WSORD','TVORD','DBHORD'].includes(e.prefix)).length
                    + mailIdx.filter(e => e.kind === 'pedido' && e.prefix === 'RD').length;
     const nMaterial = mailIdx.filter(e => e.kind === 'material' && ['RD','TV'].includes(e.prefix)).length;
     setMailProgress({ done: 0, total: nSeñales + nMaterial, fase: 'leyendo pedidos' });
@@ -11273,8 +11250,22 @@ function PreorderImporter() {
       paso();
     }
     for (const e of mailIdx.filter(x => x.prefix === 'TVORD')) {
-      const { items } = parseTvShelfList(await traer(e.name));
+      // Confirmacion de pedido reenviada o shelf list semanal: lo distingue el
+      // cuerpo (parseTvOrderSignal), no el nombre.
+      const { items } = parseTvOrderSignal(await traer(e.name));
       for (const it of items) anotar(it.catno, { ...it, src: 'tv', _fecha: e.date });
+      paso();
+    }
+    // DBH: "Your Order has been received". Trae catno, artista, titulo y
+    // cantidad, sin precio; la ficha completa (dealer, portada, ZIP, fecha) se
+    // busca despues en sus anuncios archivados.
+    const pedidosDbh = new Map();   // rdKey(catno) -> catno
+    for (const e of mailIdx.filter(x => x.prefix === 'DBHORD')) {
+      const { items } = parseDbhOrder(await traer(e.name));
+      for (const it of items) {
+        anotar(it.catno, { ...it, src: 'dbh', _fecha: e.date });
+        if (rdKey(it.catno)) pedidosDbh.set(rdKey(it.catno), it.catno);
+      }
       paso();
     }
 
@@ -11339,6 +11330,25 @@ function PreorderImporter() {
                           _fechaPedido: [cand._fechaPedido, prev._fechaPedido].filter(Boolean).sort().pop() || '' });
           }
         }
+      }
+    }
+
+    // ── 2b. Ficha de DBH para lo pedido a DBH ─────────────────
+    // Los anuncios de DBH no pasan por el parseo de arriba (van a la bandeja de
+    // escucha), asi que un pedido de DBH no tendria ni precio ni ZIP. Se buscan
+    // SOLO los anuncios cuyo asunto nombra el catno pedido: abrir los ~100
+    // correos de DBH para cuatro discos seria tirar peticiones.
+    for (const [k] of pedidosDbh) {
+      if (best.has(k)) continue;
+      const cand = mailIdx.filter(e => e.prefix === 'DBH' && rdKey(e.subject).includes(k)).slice(0, 4);
+      for (const e of cand) {
+        let rows = [];
+        try { rows = parseDbhEmail(await traer(e.name)); } catch { /* un email raro no tumba la vista */ }
+        const row = rows.find(r => rdKey(r.catno) === k);
+        if (!row) continue;
+        best.set(k, { ...row, _email: e.name, _emailDate: e.date, _rank: 2,
+                      _ordered: false, _qty: null, _trackers: [], _fechaPedido: '' });
+        break;
       }
     }
 
