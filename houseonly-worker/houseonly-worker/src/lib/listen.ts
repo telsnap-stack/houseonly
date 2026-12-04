@@ -1056,6 +1056,16 @@ export async function decisionesBandeja(env: ListenEnv, distribuidor: string): P
   return out;
 }
 
+/** Fichas completas de la bandeja por clave (para el player de Subwax: los elegidos que no estan en su hoja). */
+export async function releasesBandeja(env: ListenEnv, claves: string[]): Promise<ListenRelease[]> {
+  const out: ListenRelease[] = [];
+  for (const clave of claves) {
+    const r = await env.SYNC_STATE.get<ListenRelease>(REL_PREFIX + clave, 'json');
+    if (r) out.push(r);
+  }
+  return out;
+}
+
 /** Marca como elegidos (preorder) los discos de la bandeja con esos catnos. Devuelve los que cambio. No toca los ya cargados. */
 export async function marcaElegidosPorCatno(env: ListenEnv, catnos: string[], ahora = Date.now()): Promise<string[]> {
   const cambiados: string[] = [];

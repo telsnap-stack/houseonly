@@ -28,7 +28,8 @@
 //   subwax:last_refresh  resumen de la ultima pasada (ok/error)
 import { unzipSync } from 'fflate';
 import { searchVariantsBySkus, type ShopifyAdminEnv } from './shopify-admin';
-import { decisionesBandeja, marcaElegidosPorCatno, type ListenEnv } from './listen';
+import { decisionesBandeja, marcaElegidosPorCatno, releasesBandeja, type DecisionBandeja, type ListenEnv } from './listen';
+import { claveCatno } from './preorder-rechazos.mjs';
 
 export const SUBWAX_SHEET_ID = '1SxRUuuJibwRtYKLv7-TrgK72LojMjSe0yNmOHIpi9Q4';
 export const SUBWAX_SHEET_XLSX = `https://docs.google.com/spreadsheets/d/${SUBWAX_SHEET_ID}/export?format=xlsx`;
@@ -300,6 +301,30 @@ export async function resuelvePendientes(env: SubwaxEnv, max = 40, fetcher: type
   return { ok: true, resueltos, fallidos, pendientes };
 }
 
+// ── Elegidos de la bandeja que no estan en la hoja ──────────────
+// Los correos semanales de Subwax traen pre-orders que su Google Sheet no
+// lista (o lista mas tarde). La bandeja los tiene; el player solo pintaba la
+// hoja. Aqui salen como filas de PRE ORDERS con los datos del correo.
+export type SoloCorreo = Omit<SubwaxRow, 'shop'> & { mail: true; decision: string };
+const MAX_SOLO_CORREO = 80;
+
+export async function soloCorreo(env: SubwaxEnv, stock: SubwaxStock | null, bandeja: Record<string, DecisionBandeja>): Promise<SoloCorreo[]> {
+  const enHoja = new Set((stock?.rows || []).map((r) => claveCatno(r.cat)));
+  const claves = Object.entries(bandeja)
+    .filter(([cat, b]) => (b.decision === 'preorder' || b.decision === 'cargado') && !enHoja.has(cat))
+    .map(([, b]) => b.clave)
+    .slice(0, MAX_SOLO_CORREO);
+  const fichas = await releasesBandeja(comoListen(env), claves);
+  return fichas
+    .map((r) => ({
+      cat: r.catno, label: r.label || '', artist: r.artist || '', title: r.title || '', format: r.format || '',
+      price: typeof r.dealerPrice === 'number' ? r.dealerPrice : 0,
+      section: 'PRE ORDERS', listen: null, embed: null, first_seen: r.ingested_at,
+      mail: true as const, decision: String(r.decision || ''),
+    }))
+    .sort((a, b) => a.cat.localeCompare(b.cat));
+}
+
 // ── HANDLERS ────────────────────────────────────────────────────
 export async function handleSubwaxStock(env: SubwaxEnv, autorizado: boolean): Promise<Response> {
   if (!autorizado) return json({ error: 'unauthorized' }, 401);
@@ -307,9 +332,13 @@ export async function handleSubwaxStock(env: SubwaxEnv, autorizado: boolean): Pr
   const last = JSON.parse((await env.SYNC_STATE.get(LAST_KEY)) || 'null');
   const orders: SubwaxOrder[] = JSON.parse((await env.SYNC_STATE.get(ORDERS_KEY)) || '[]');
   // Decision de la bandeja de Pre-order por catno normalizado (solo Subwax).
-  let bandeja: Record<string, unknown> = {};
+  let bandeja: Record<string, DecisionBandeja> = {};
   try { bandeja = await decisionesBandeja(comoListen(env), 'SUBWAX'); } catch { /* sin bandeja, el player sigue */ }
-  return json({ stock, last_refresh: last, orders, bandeja });
+  // Elegidos de la bandeja que Subwax anuncio por correo pero no tiene en la
+  // hoja (2026-12-04: RRTRX01, SLUMP009): sin esto no habia donde pedirlos.
+  let solo_correo: SoloCorreo[] = [];
+  try { solo_correo = await soloCorreo(env, stock, bandeja); } catch { /* idem */ }
+  return json({ stock, last_refresh: last, orders, bandeja, solo_correo });
 }
 
 export async function handleSubwaxRefresh(request: Request, env: SubwaxEnv, autorizado: boolean): Promise<Response> {
