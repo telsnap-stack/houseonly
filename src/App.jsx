@@ -19,6 +19,7 @@ import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
+import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
 import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
 import { filasBloqueadas, bloqueoListen, esCsvDePruebas, resumenCarga, filasSinGenero } from "./preorder-listen.mjs";
 import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, portadaDe } from "./giftcard.mjs";
@@ -3939,11 +3940,6 @@ function ZipImporter() {
 // ── TRIPLE VISION IMPORTER (Drum & Bass) ──────────────────────
 // ── TRIPLE VISION helpers (invoice-PDF-driven; nothing hardcoded per-order) ──
 
-// Space-normalized join key. "FOKUZ 016.2" -> "FOKUZ016.2"; upper-cased.
-function tvKey(catno) {
-  return String(catno || '').replace(/\s+/g, '').toUpperCase().trim();
-}
-
 // Map a TV "label" string to the storefront label tag (real names in dropdown).
 function tvLabelTag(label, catno) {
   const l = (label || '').trim();
@@ -3986,15 +3982,8 @@ async function parseTvInvoicePdf(pdfBlob) {
     const ys = Object.keys(byLine).map(Number).sort((a, b) => b - a);
     for (const y of ys) text += byLine[y].join(' ').replace(/\s+/g, ' ').trim() + '\n';
   }
-  const out = {};
-  // In-browser pdfjs lays each item row out as:
-  //   {10-digit code} {catno(+spaced)} {TOTAL} IL {QTY} {description} {pct} {PRICE}
-  // (Different from the server text layer — price is LAST, total comes early.)
-  const lineRe = /^\d{10}\s+(.+?)\s+([\d.,]+)\s+IL\s+(\d+)\s+(.+?)\s+\d+\s+([\d.,]+)$/;
-  // cat-no = leading token(s); TV cat-nos can contain a space ("FOKUZ 016.2",
-  // "FOKUZLP 003"), a dot (".1"/".2"), a hyphen suffix ("-2024"), or trailing "_".
-  const catRe = /^([A-Z0-9]+(?:\.\d+)?(?:LP)?(?:[\s-][0-9][\w.]*)?[A-Z0-9]*_?)/i;
-  const eu = (s) => parseFloat(s.replace(/\./g, '').replace(',', '.')); // "8,89" / "1.234,56"
+  // Las lineas de articulo (y la suma de las repetidas y los abonos): tvInvoice.mjs.
+  const out = parseTvInvoiceLines(text);
   // Numero de factura: la linea "Invoice number:" y, un par de lineas mas abajo
   // (en medio va la direccion), el numero solo: "202632312". La shelf list y el
   // presupuesto no llevan esa linea: sin numero, Add stock lo pide a mano.
@@ -4002,18 +3991,6 @@ async function parseTvInvoicePdf(pdfBlob) {
   const iNum = lineas.findIndex(l => /^Invoice number:?$/i.test(l.trim()));
   const numero = iNum >= 0 ? (lineas.slice(iNum + 1, iNum + 5).find(l => /^\d{6,}$/.test(l.trim())) || '').trim() : '';
   Object.defineProperty(out, '_documento', { value: numero ? { tipo: 'factura', numero: claveDocumento('TV', numero), placeholder: 'TV-…' } : null, enumerable: false });
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
-    const m = lineRe.exec(line);
-    if (!m) continue;
-    const head = m[1];                 // catno (+ maybe leading desc tokens)
-    const qty  = parseInt(m[3], 10);   // QTY
-    const cost = eu(m[5]);             // PRICE (per item) — last column
-    const cm = catRe.exec(head);
-    const catno = (cm ? cm[1] : head.split(/\s+/)[0]).trim();
-    const key = tvKey(catno);
-    if (key) out[key] = { catno, qty: qty || 1, cost: isNaN(cost) ? null : cost };
-  }
   return out;
 }
 
@@ -4079,8 +4056,11 @@ function TripleVisionImporter() {
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         const inv = invoice[key];
-        const meta = metaByKey[key] || {};
-        const zipFile = zipByKey[key];
+        // TV factura algunos catnos con un "_" final (FOKUZ065.3_) que ni su CDN
+        // ni su ficha llevan: sin el, el ZIP y la metadata tambien casan.
+        const sinGuion = key.replace(/_+$/, '');
+        const meta = metaByKey[key] || metaByKey[sinGuion] || {};
+        const zipFile = zipByKey[key] || zipByKey[sinGuion];
         const safeKey = key.replace(/[^A-Za-z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
         setProgress({ done:i, total, current:`${key} — processing…` });
 
@@ -4144,7 +4124,7 @@ function TripleVisionImporter() {
         const handle = key.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'');
         const descHtml  = buildDescriptionHtml({ artist, title, label, year, tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}</script>` : '';
-        const tags = ['vinyl','source:tv', label?tagSello(label):'', ...tagsDeGenero(genre, { sku: key, title }).tags, 'dnb', String(year)]
+        const tags = ['vinyl','source:tv', label?tagSello(label):'', ...tagsDeGenero(genre, { sku: key, title }).tags, tvEsDnb(genre)?'dnb':'', String(year)]
           .filter(Boolean).join(', ');
 
         processed.push({
