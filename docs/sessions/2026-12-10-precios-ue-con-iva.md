@@ -109,12 +109,33 @@ Center.
 Sin coste nuevo: catálogos y listas de precios van incluidos en Markets; Shopify
 Tax sigue igual (0,25 % solo a partir de 100.000 € de ventas al año).
 
-## Pendiente (en este orden)
+## Cierre del día — desplegado y aplicado
 
-1. Ver `@inContext` en el preview del PR y desplegar (web + worker), con el
-   "aprobado deploy" de Eduardo.
-2. `POST ?action=eu-prices-sync` en dry, revisar el recuento, y `&apply=1`.
-   Comprobar España / Alemania / EE. UU. y un draft exento.
-3. Regenerar el feed (`google-feed-rebuild`) y comprobar precio y enlace.
-4. Envíos (decisión de arriba) y Términos de Shopify (dicen "sin IVA").
-5. Pedir la segunda revisión en Merchant Center.
+- PR #236 mergeado (web en producción) y worker desplegado por Eduardo
+  (`npm run deploy`, versión `439f6c08`, HEAD `a259b04`).
+- `eu-prices-sync`: dry 1.884 variantes / 1.880 pendientes; `&apply=1` escribió
+  las 1.880 (fuera quedan las 3 de la tarjeta regalo y PFR36, no gravado).
+- Comprobado con `draftOrderCalculate`: España 21,99 con IVA dentro + envío
+  7,87 = 29,86; Alemania 21,99; EE. UU. 20 USD; draft exento con
+  `priceOverride` 17,99. Tarjeta regalo 25.
+- Feed regenerado (1.356 ítems): precios en ,99 y enlaces con `?country=ES`.
+- **Envíos (decisión de Eduardo: subir × 1,21 en la UE).** Shopify: las 15
+  tarifas de "Spain" × 1,21 (6,50 → 7,87…); la zona "Europe" partida en
+  "Europe (EU)" (25 países, tarifas × 1,21: 13 → 15,73…) y "Europe (non-EU)"
+  (25 países, tarifas de antes). Canarias, North America y Rest of the World
+  sin tocar. Merchant Center: la política de España igualada a Shopify
+  (0,675 / 1,125 / 2,025 / 3,375 kg → 7,87 / 10,29 / 13,31 / 14,52 / 20,57);
+  la de Europa ya anunciaba más de lo que se cobra (16 ≥ 15,73) y no se tocó.
+- **Ojo, prerender:** el HTML estático de las fichas lleva el precio del momento
+  del build. Tras cambiar precios de la UE hay que reconstruir Pages (cualquier
+  push a `main`); este commit de bitácora lo hace para que las fichas pasen de
+  21,77 a 21,99 y cuadren con el feed. Deuda: que un cambio de precio no
+  dependa de un deploy para llegar al HTML estático.
+
+## Pendiente
+
+1. Chipre: en Shopify está en "Rest of the World" (40 €) y Merchant Center lo
+   anuncia con Europa (16 €). Pasarlo a "Europe (EU)" si Eduardo lo confirma.
+2. PFR36 está como no gravado (se vende sin IVA).
+3. Términos de Shopify (Settings → Policies): comprobar que ya no dicen "sin IVA".
+4. Pedir la segunda revisión en Merchant Center una vez reconstruidas las fichas.
