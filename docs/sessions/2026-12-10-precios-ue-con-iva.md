@@ -152,6 +152,13 @@ Al comprobar la web antes de pedir la revisión:
 - Las páginas de políticas se prerenderizan: este commit reconstruye Pages para
   que /terms y /shipping salgan con el texto nuevo.
 
+**Ojo, caché de políticas:** el worker guarda `shop:policies` 1 hora. El build
+del PR #238 salió 5 min después de editar las políticas y horneó el texto
+viejo (caché de las 19:17 UTC). Tras editar una política en Shopify hay que
+esperar a que caduque esa hora (o a que `?action=shop-policies` devuelva un
+`fetchedAt` posterior a la edición) ANTES de reconstruir. Este commit es esa
+segunda reconstrucción.
+
 Sin decidir: la política dice 15–30 días hábiles para Europa y el nombre del
 envío en el checkout dice "Estándar con tracking (3-5 días)".
 
