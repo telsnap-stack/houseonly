@@ -62,22 +62,59 @@ de impuestos, que ya dice "con IVA" (desplegar a prod junto con el cambio).
 No se ha podido probar la Storefront API desde el entorno remoto (el proxy no
 deja salir a `myshopify.com`): `@inContext` hay que verlo en staging.
 
+## Mismo día, más tarde — hecho en Shopify (producción)
+
+Eduardo elige el redondeo **al ,99 más cercano** y da vía libre para cambiar
+Shopify a cualquier hora.
+
+- **Mercado European Union → Tax display "Dynamic tax display"**
+  (`INCLUDES_TAXES_IN_PRICE_BASED_ON_COUNTRY`; antes `ADD_TAXES_AT_CHECKOUT`).
+  Con solo eso, comprobado con `draftOrderCalculate` y `contextualPricing`:
+  - España y Alemania: TEMPA133 a **21,77 con el IVA dentro** (antes 17,99 +
+    3,78). El comprador paga lo mismo que ayer por el disco.
+  - EE. UU. (20 USD) y Reino Unido: sin cambios. Tarjeta regalo: 25, sin cambios.
+  - Draft `taxExempt` a España (el camino de Discogs/eBay): sigue a **17,99**.
+- **Lista de precios "UE - IVA incluido (,99)"** (`gid://shopify/PriceList/52283179392`,
+  EUR, ajuste 0 %) y **catálogo "Unión Europea"**
+  (`gid://shopify/MarketCatalog/201190506880`) sobre ese mercado. Vacía: no
+  cambia ningún precio. Es donde el worker pondrá los precios fijos en ,99.
+- Prueba con UN precio fijo (TEMPA133 a 21,99), ya **retirado**:
+  - España/Alemania: 21,99 con IVA dentro; resto del mundo igual. Funciona.
+  - **Draft `taxExempt` a España: 21,99** — el precio fijo se cuela en la
+    factura de Discogs/eBay. Con `priceOverride` 17,99 vuelve a 17,99.
+    → El redondeo NO se aplica a todo el catálogo hasta desplegar el worker de
+    este PR, que fija el precio base en esos pedidos.
+
+### Envíos: decisión pendiente de Eduardo
+
+Con el IVA incluido, la tarifa de envío de la UE también lo lleva dentro: España
+0–675 g pasa de 6,50 + IVA = 7,87 a **6,50** (Eduardo ingresa 5,37 en vez de
+6,50). Merchant Center anuncia "desde 7 / 16 / 22 €": antes el checkout cobraba
+MÁS que lo anunciado en España (7,87 > 7), que Google no admite; ahora cobra
+menos. Subir las tarifas de la UE × 1,21 recupera el ingreso, pero obliga a
+partir la zona "Europe" (mezcla UE y no UE) y a subir lo anunciado en Merchant
+Center.
+
+## Qué añade el PR al worker
+
+- `lib/eu-prices.ts` (+ tests): `precioUE()` (base × 1,21 al ,99 más cercano) y
+  una pasada que pone el precio fijo a cada variante gravada que no lo tenga
+  bien. `POST ?action=eu-prices-sync` (dry; `&apply=1` escribe) y en el cron
+  diario, justo antes de regenerar el feed. Tarjetas regalo y variantes no
+  gravadas no entran. Hay un disco no gravado por error: PFR36.
+- `createDiscogsOrder`: cada línea lleva `priceOverride` con el precio base. Si
+  no se puede leer el precio, el pedido no se crea y se reintenta en el
+  siguiente poll.
+
+Sin coste nuevo: catálogos y listas de precios van incluidos en Markets; Shopify
+Tax sigue igual (0,25 % solo a partir de 100.000 € de ventas al año).
+
 ## Pendiente (en este orden)
 
-1. Eduardo: redondeo **hacia arriba** al siguiente ,99 (12,09 → 12,99) o **al
-   más cercano** (12,09 → 11,99).
-2. Shopify, mercado European Union: catálogo con precios propios (base × 1,21 →
-   ,99) y tax display "Show as included". Comprobar que el plan (Grow) lo
-   permite y que vale también para España, que es el país de la tienda.
-3. Que los productos nuevos reciban su precio de la UE solos (cron o webhook del
-   worker); sin eso un disco nuevo se vería en la UE al precio base.
-4. Envíos: con impuestos incluidos, las tarifas de la UE pasan a llevar el IVA
-   dentro. Subir × 1,21 las de las zonas UE y partir la zona "Europa" (mezcla
-   UE y no UE) para que nadie pague distinto.
-5. Pedidos de Discogs/eBay → Shopify: comprobar con `draftOrderCalculate` el
-   precio de un draft `taxExempt` a una dirección de la UE; si deja de ser el
-   precio base, fijarlo con `priceOverride`.
-6. Términos de Shopify (Settings → Policies): hoy dicen que los precios no
-   incluyen IVA.
-7. Verificar: carrito de España, Alemania y EE. UU.; feed regenerado; y pedir
-   la revisión en Merchant Center.
+1. Ver `@inContext` en el preview del PR y desplegar (web + worker), con el
+   "aprobado deploy" de Eduardo.
+2. `POST ?action=eu-prices-sync` en dry, revisar el recuento, y `&apply=1`.
+   Comprobar España / Alemania / EE. UU. y un draft exento.
+3. Regenerar el feed (`google-feed-rebuild`) y comprobar precio y enlace.
+4. Envíos (decisión de arriba) y Términos de Shopify (dicen "sin IVA").
+5. Pedir la segunda revisión en Merchant Center.
