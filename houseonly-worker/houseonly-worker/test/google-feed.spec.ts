@@ -5,6 +5,7 @@ import {
 	gtinValido,
 	pesoParaGoogle,
 	productoAItem,
+	precioDelFeed,
 	renderFeedXml,
 	handleGoogleFeed,
 	handleGoogleFeedRebuild,
@@ -76,7 +77,7 @@ describe("productoAItem", () => {
 			id: "FAT072",
 			title: "Taron-Trekka – Black Magic EP (2026 Re-release)",
 			description: "Deep & dusty.",
-			link: "https://houseonly.store/products/taron-trekka-black-magic-ep-2026-re-release/",
+			link: "https://houseonly.store/products/taron-trekka-black-magic-ep-2026-re-release/?country=ES",
 			image_link: "https://cdn.shopify.com/fat072.jpg",
 			price: "14.99 EUR",
 			brand: "Freude Am Tanzen",
@@ -155,7 +156,24 @@ describe("productoAItem", () => {
 		const it = esItem(productoAItem(producto({ vendor: "House Only" })));
 		expect(it.title).toBe("Black Magic EP (2026 Re-release)");
 		// lib/ficha-seo.mjs: la misma regla en el slug que en el titulo, aqui y en el prerender.
-		expect(it.link).toBe("https://houseonly.store/products/black-magic-ep-2026-re-release/");
+		expect(it.link).toBe("https://houseonly.store/products/black-magic-ep-2026-re-release/?country=ES");
+	});
+
+	it("el precio es el del mercado ES (IVA incluido), no el base", () => {
+		const mercado = (amount: string, currencyCode = "EUR") => ({ contextualPricing: { price: { amount, currencyCode } } });
+		expect(esItem(productoAItem(producto({}, { price: "17.99", ...mercado("21.99") }))).price).toBe("21.99 EUR");
+		// Un solo decimal de Shopify ("21.9") sale con dos.
+		expect(esItem(productoAItem(producto({}, { price: "17.99", ...mercado("21.9") }))).price).toBe("21.90 EUR");
+		expect(precioDelFeed({ price: "17.99", ...mercado("21.99") })).toBe(21.99);
+	});
+
+	it("sin precio de mercado valido en euros va el precio base, nunca uno inventado", () => {
+		expect(precioDelFeed({ price: "17.99" })).toBe(17.99);
+		expect(precioDelFeed({ price: "17.99", contextualPricing: null })).toBe(17.99);
+		expect(precioDelFeed({ price: "17.99", contextualPricing: { price: null } })).toBe(17.99);
+		expect(precioDelFeed({ price: "17.99", contextualPricing: { price: { amount: "24.50", currencyCode: "USD" } } })).toBe(17.99);
+		expect(precioDelFeed({ price: "17.99", contextualPricing: { price: { amount: "0", currencyCode: "EUR" } } })).toBe(17.99);
+		expect(precioDelFeed({ price: "17.99", contextualPricing: { price: { amount: "x", currencyCode: "EUR" } } })).toBe(17.99);
 	});
 
 	it("titulo a 150 y descripcion a 5000 como mucho", () => {

@@ -114,12 +114,17 @@ async function shopifyQuery(query, attempt = 1) {
   }
 }
 
+const PAIS_PRERENDER = 'ES';
+
 async function fetchAllProducts() {
   const all = [];
   let cursor = null;
   for (let i = 0; i < 50; i++) { // hard cap — 50 pages * 50 = 2500 products
     const after = cursor ? `, after: "${cursor}"` : '';
-    const data = await shopifyQuery(`{
+    // Precio del mercado de España (IVA incluido): el HTML estatico y el
+    // JSON-LD llevan el mismo precio que el feed de Google, que solo apunta a
+    // paises de la UE. La app, al montar, pone el del pais del visitante.
+    const data = await shopifyQuery(`query @inContext(country: ${PAIS_PRERENDER}) {
       products(first: 50${after}) {
         pageInfo { hasNextPage endCursor }
         edges {
