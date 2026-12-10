@@ -951,6 +951,7 @@ import { runGraduation, getGraduationMode, setGraduationMode } from './lib/gradu
 import { handleIgFeed, handleIgFeedAdd, handleIgFeedRemove } from './lib/ig-feed';
 import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, handlePreorderUnlisted } from './lib/preorder-rejects';
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
+import { handleEuPricesSync, runEuPrices } from './lib/eu-prices';
 import { handleShopPolicies } from './lib/shop-policies';
 import { handleGenerosExtra, handleGenerosExtraRebuild, recalculaGenerosExtra } from './lib/generos-extra';
 import { handleWsZips } from './lib/ws-zips';
@@ -1539,6 +1540,13 @@ export default {
     }
     if (action === 'google-feed-rebuild' && request.method === 'POST') {
       return await handleGoogleFeedRebuild(env, bearerAdminValido(request, env));
+    }
+
+    // ── PRECIOS DE LA UE (IVA incluido, al ,99 mas cercano) ─
+    // Pone el precio fijo del mercado European Union a las variantes que no
+    // lo tienen bien. Sin `&apply=1` solo cuenta. lib/eu-prices.ts.
+    if (action === 'eu-prices-sync' && request.method === 'POST') {
+      return await handleEuPricesSync(env, bearerAdminValido(request, env), url.searchParams.get('apply') === '1');
     }
 
     // ── SETS DESTACADOS (fase 7B) ───────────────────────────
@@ -3347,8 +3355,12 @@ export default {
     if (event.cron === DAILY_CRON) {
       // Feed de Google Merchant Center: se regenera una vez al dia. Si falla,
       // se queda el de ayer en KV y el error en meta:google_feed_last_run.
+      // Antes, los precios de la UE (lib/eu-prices.ts): los discos nuevos
+      // reciben su precio con IVA terminado en ,99 y el feed ya sale con el.
+      // Si esa pasada falla, el feed se regenera igual (el error queda en
+      // meta:eu_prices_last_run).
       ctx.waitUntil(
-        rebuildGoogleFeed(env).then(
+        runEuPrices(env, { apply: true }).catch(() => null).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
           (err) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),

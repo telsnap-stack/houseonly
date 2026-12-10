@@ -18,6 +18,7 @@ import { parseDistributorEmail, parseDbhEmail, parseSubwaxEmail, rdHtmlToText, r
 import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly-worker/src/lib/order-signals.mjs";
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
+import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO } from "./pais.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
 import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
 import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
@@ -37,10 +38,31 @@ const SHOPIFY = {
   api:    '2024-01',
 };
 
+// Pais del visitante (src/pais.mjs): `?country=XX` de la URL, si no el trace de
+// Cloudflare, y si nada responde España. Se resuelve UNA vez por visita y todas
+// las consultas de la Storefront API lo esperan: a un visitante de la UE Shopify
+// le da el precio de su mercado (IVA incluido); al resto, el precio base.
+let paisPromesa = null;
+let paisResuelto = '';
+function paisDelVisitante() {
+  if (!paisPromesa) {
+    const deUrl = typeof window !== 'undefined' ? paisDeUrl(window.location.search) : '';
+    paisPromesa = (deUrl
+      ? Promise.resolve(deUrl)
+      : fetch('/cdn-cgi/trace', { cache: 'no-store', signal: AbortSignal.timeout(2500) })
+          .then(r => (r.ok ? r.text() : ''))
+          .then(t => paisDeTraza(t) || PAIS_POR_DEFECTO)
+          .catch(() => PAIS_POR_DEFECTO)
+    ).then(c => { paisResuelto = c; return c; });
+  }
+  return paisPromesa;
+}
+
 async function shopifyQuery(query, variables={}) {
+  const pais = await paisDelVisitante();
   const resp = await fetch(
     `https://${SHOPIFY.domain}/api/${SHOPIFY.api}/graphql.json`,
-    { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Shopify-Storefront-Access-Token':SHOPIFY.token }, body:JSON.stringify({ query, variables }) }
+    { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Shopify-Storefront-Access-Token':SHOPIFY.token }, body:JSON.stringify({ query: conContexto(query, pais), variables }) }
   );
   const data = await resp.json();
   if (data.errors) throw new Error(data.errors[0].message);
@@ -494,7 +516,10 @@ async function shopifyCheckout(cartItems, session=null) {
 
   // Guest path (anonymous buyer, or authenticated path fell through): create
   // the cart directly via the Storefront API, exactly as before.
-  const input = { lines };
+  // En la UE el carrito nace en el pais del visitante: el checkout abre ya con
+  // los precios de su mercado (IVA incluido), los mismos que vio en la tienda.
+  const pais = await paisDelVisitante();
+  const input = esUE(pais) ? { lines, buyerIdentity: { countryCode: pais } } : { lines };
   const data = await shopifyQuery(
     `mutation cartCreate($input: CartInput!) {
       cartCreate(input: $input) {
@@ -2593,7 +2618,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
               <span style={{ fontSize:10, color:S.muted, textTransform:'uppercase', letterSpacing:1 }}>Total</span>
               <span style={{ fontSize:20, fontWeight:800, color:S.accent }}>€{total.toFixed(2)}</span>
             </div>
-            <div style={{ fontSize:10, color:S.muted, lineHeight:1.5, margin:'-6px 0 12px' }}>Excludes shipping and VAT (added for EU orders). Both are shown at checkout before you pay.</div>
+            <div style={{ fontSize:10, color:S.muted, lineHeight:1.5, margin:'-6px 0 12px' }}>{notaDelCarrito(paisResuelto || PAIS_POR_DEFECTO)}</div>
             {err&&<div style={{ fontSize:10, color:S.danger, marginBottom:10, lineHeight:1.5 }}>{err}</div>}
             <Btn ch={loading?'Creating Checkout…':'Checkout via Shopify'} onClick={handleCheckout} disabled={loading} full />
             <div style={{ fontSize:8, color:S.muted, textAlign:'center', marginTop:8, letterSpacing:1.5 }}>CARD · PAYPAL · CRYPTO</div>

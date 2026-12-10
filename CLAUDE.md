@@ -112,4 +112,4 @@ páginas Y APIs). Receta que funciona (detalle: sesión 2026-07-23):
 
 ## Bitácora (jornadas)
 
-Ver `docs/sessions/`. Última: `docs/sessions/2026-12-04-subwax-elegidos-solo-correo.md`.
+Ver `docs/sessions/`. Última: `docs/sessions/2026-12-10-precios-ue-con-iva.md`.
