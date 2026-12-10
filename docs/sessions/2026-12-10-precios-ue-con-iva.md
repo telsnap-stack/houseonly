@@ -132,10 +132,32 @@ Tax sigue igual (0,25 % solo a partir de 100.000 € de ventas al año).
   21,77 a 21,99 y cuadren con el feed. Deuda: que un cambio de precio no
   dependa de un deploy para llegar al HTML estático.
 
+## Textos que contradecían a la tienda (corregidos, aprobado por Eduardo)
+
+Al comprobar la web antes de pedir la revisión:
+
+- **Términos §4** (Shopify → Settings → Policies) decía "Prices … do not
+  include VAT … VAT is added at checkout". Ahora: en la UE el precio que se ve
+  incluye IVA; fuera se cobra sin IVA.
+- **Política de envíos** anunciaba España desde 7 €, Europa 16 €, Norteamérica
+  22 € y resto del mundo 22 €, y Shopify cobra desde 7,87 / 15,73 (UE) / 13
+  (Europa fuera de la UE) / 33 / 40. Norteamérica y resto del mundo ya estaban
+  mal antes de hoy. Corregida con los importes reales.
+- La app de Shopify del conector no tiene `write_legal_policies`: las dos
+  políticas se editaron en el admin, a mano.
+- **Merchant Center**, política "Rest of the World" (Canadá, México, EE. UU.):
+  anunciaba 22 / 28 / 32 / 40 / 46 y Shopify cobra 33 / 36 / 42 / 50 / 58.
+  Igualada a Shopify, con sus tramos de peso.
+- **Chipre** pasa de "Rest of the World" (40 €) a "Europe (EU)" en Shopify.
+- Las páginas de políticas se prerenderizan: este commit reconstruye Pages para
+  que /terms y /shipping salgan con el texto nuevo.
+
+Sin decidir: la política dice 15–30 días hábiles para Europa y el nombre del
+envío en el checkout dice "Estándar con tracking (3-5 días)".
+
 ## Pendiente
 
-1. Chipre: en Shopify está en "Rest of the World" (40 €) y Merchant Center lo
-   anuncia con Europa (16 €). Pasarlo a "Europe (EU)" si Eduardo lo confirma.
-2. PFR36 está como no gravado (se vende sin IVA).
-3. Términos de Shopify (Settings → Policies): comprobar que ya no dicen "sin IVA".
-4. Pedir la segunda revisión en Merchant Center una vez reconstruidas las fichas.
+1. PFR36 está como no gravado (se vende sin IVA).
+2. Que Merchant Center relea el feed y pedir la segunda revisión.
+3. Deuda: que un cambio de precio o de política no dependa de un deploy para
+   llegar al HTML estático.
