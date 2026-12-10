@@ -159,8 +159,18 @@ esperar a que caduque esa hora (o a que `?action=shop-policies` devuelva un
 `fetchedAt` posterior a la edición) ANTES de reconstruir. Este commit es esa
 segunda reconstrucción.
 
-Sin decidir: la política dice 15–30 días hábiles para Europa y el nombre del
-envío en el checkout dice "Estándar con tracking (3-5 días)".
+**Plazos de entrega (decididos por Eduardo el 10-12):** Europa 3–5 días
+hábiles; Norteamérica y resto del mundo 15–30 (estándar) y 5–7 (exprés).
+
+- Política de envíos (Shopify): UE y resto de Europa pasan de "15–30" a
+  "3–5 business days". Norteamérica y resto del mundo ya decían 15–30.
+- Nombres de los envíos en el checkout (delivery profile): en North America y
+  Rest of the World, "Estándar con tracking (3-5 días)" / "(4-8 días)" →
+  "Estándar con tracking (15-30 días)", y "Exprés (1-3 días)" / "(2-4 días)" →
+  "Exprés (5-7 días)". Las tarifas no cambian. Europa sigue en "3-5 días" y
+  su exprés en "1-2 días".
+- Este commit reconstruye Pages con la caché de políticas ya renovada
+  (`fetchedAt` 21:20 UTC, posterior a la edición de las 21:16).
 
 ## Pendiente
 
