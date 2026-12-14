@@ -57,7 +57,14 @@ Fallos: `meta:eu_prices_last_run` (diaria) y `meta:eu_prices_webhook_error`
 1.892 variantes: 1.888 entran, **0 sin precio fijo y 0 desfasadas**. Fuera: 3 de
 la tarjeta regalo y PFR36 (no gravado). No había nada que aplicar.
 
+## Cierre
+
+#241 en producción (versión `8051ccc9`, HEAD `f93f766`; la anterior, `439f6c08`).
+Mapa `eu_prices:base` creado y comprobado contra la tienda: 1.892 de 1.892, sin
+diferencias. Después, suscripción a `products/update` creada
+(`gid://shopify/WebhookSubscription/2447793324416`; campos id y precio).
+
 ## Pendiente
 
-1. "Aprobado deploy" → `npm run deploy` → suscribir `products/update`.
+1. Comprobar el primer cambio de precio real.
 2. El HTML prerenderizado sigue llevando el precio del último build de Pages.
