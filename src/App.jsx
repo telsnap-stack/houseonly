@@ -11,12 +11,17 @@ import { trackNameFromFilename } from "../houseonly-worker/houseonly-worker/src/
 // Las mismas reglas que el worker para elegir que se sube de un promopack (descarga manual).
 import { eligeFicheros, PARTE_MAX_BYTES, base as baseFichero } from "../houseonly-worker/houseonly-worker/src/lib/listen-ficheros.mjs";
 import { makeSlug, artistaDeVendor, tituloFicha, metaDeTags, relacionadas, consultasRelacionadas, bloqueFichaHtml } from "../houseonly-worker/houseonly-worker/src/lib/ficha-seo.mjs";
-import { POLICY_PAGES, CONTACT_LINKS, policyPageFor } from "./policies.mjs";
+import { POLICY_PAGES, CONTACT_LINKS, BUSINESS, BUSINESS_LINE, ABOUT_PAGE, TAX_NOTE, policyPageFor } from "./policies.mjs";
 // Rechazos del tab Pre-order: el mismo modulo que guarda el worker.
 import { parseDistributorEmail, parseDbhEmail, parseSubwaxEmail, rdHtmlToText, rdCleanDropbox, decodeHtmlEntities, RD_DIGEST_PRESALES, MAIL_DIGEST, MAIL_REVISION, MAIL_ORDER, FUENTES_REENVIO, RD_GBP_EUR } from "../houseonly-worker/houseonly-worker/src/lib/distributor-email.mjs";
+// Señales de pedido de TV (confirmacion + shelf list) y DBH: lib/order-signals.mjs.
+import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly-worker/src/lib/order-signals.mjs";
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
+import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO } from "./pais.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
+import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
+import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
 import { filasBloqueadas, bloqueoListen, esCsvDePruebas, resumenCarga, filasSinGenero } from "./preorder-listen.mjs";
 import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, portadaDe } from "./giftcard.mjs";
 import { GENRES, generosDeSeccion, pildorasDeSeccion, genreTag, generoDeTags, resolveGenre, clasificaValor, tagGeneroLibre } from "../houseonly-worker/houseonly-worker/src/lib/genres.mjs";
@@ -33,10 +38,31 @@ const SHOPIFY = {
   api:    '2024-01',
 };
 
+// Pais del visitante (src/pais.mjs): `?country=XX` de la URL, si no el trace de
+// Cloudflare, y si nada responde España. Se resuelve UNA vez por visita y todas
+// las consultas de la Storefront API lo esperan: a un visitante de la UE Shopify
+// le da el precio de su mercado (IVA incluido); al resto, el precio base.
+let paisPromesa = null;
+let paisResuelto = '';
+function paisDelVisitante() {
+  if (!paisPromesa) {
+    const deUrl = typeof window !== 'undefined' ? paisDeUrl(window.location.search) : '';
+    paisPromesa = (deUrl
+      ? Promise.resolve(deUrl)
+      : fetch('/cdn-cgi/trace', { cache: 'no-store', signal: AbortSignal.timeout(2500) })
+          .then(r => (r.ok ? r.text() : ''))
+          .then(t => paisDeTraza(t) || PAIS_POR_DEFECTO)
+          .catch(() => PAIS_POR_DEFECTO)
+    ).then(c => { paisResuelto = c; return c; });
+  }
+  return paisPromesa;
+}
+
 async function shopifyQuery(query, variables={}) {
+  const pais = await paisDelVisitante();
   const resp = await fetch(
     `https://${SHOPIFY.domain}/api/${SHOPIFY.api}/graphql.json`,
-    { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Shopify-Storefront-Access-Token':SHOPIFY.token }, body:JSON.stringify({ query, variables }) }
+    { method:'POST', headers:{ 'Content-Type':'application/json', 'X-Shopify-Storefront-Access-Token':SHOPIFY.token }, body:JSON.stringify({ query: conContexto(query, pais), variables }) }
   );
   const data = await resp.json();
   if (data.errors) throw new Error(data.errors[0].message);
@@ -278,6 +304,9 @@ async function fetchLiveHandles() {
   // cambiar lo que devuelve a los demas.
   set.skuReal = new Map();
   set.handleDe = new Map();
+  // Titulo, artista y distribuidor de cada ficha: para ver el mismo disco con
+  // el catno escrito distinto por otro distribuidor (duplicados.mjs).
+  set.fichas = [];
   let cursor = null;
   let safety = 25; // up to 25 × 250 = 6250 products
   while (safety-- > 0) {
@@ -285,7 +314,7 @@ async function fetchLiveHandles() {
     const data = await shopifyQuery(`{
       products(first: 250${after}) {
         pageInfo { hasNextPage endCursor }
-        edges { node { handle variants(first: 1) { edges { node { sku } } } } }
+        edges { node { handle title vendor tags variants(first: 1) { edges { node { sku } } } } }
       }
     }`);
     const { edges, pageInfo } = data.products;
@@ -305,6 +334,8 @@ async function fetchLiveHandles() {
       const skuTal = e.node.variants?.edges?.[0]?.node?.sku || '';
       const sku = rdKey(skuTal);
       if (sku) set.add(sku);
+      set.fichas.push({ sku: skuTal, handle: e.node.handle, title: e.node.title, artist: e.node.vendor,
+        source: ((e.node.tags || []).find(t => /^source:/i.test(t)) || '').slice(7).toLowerCase() });
       // Handle tal cual, por clave: la bandeja dice "en tienda como <handle>".
       for (const k of [h, sku].filter(Boolean)) if (!set.handleDe.has(k)) set.handleDe.set(k, e.node.handle);
       if (skuTal) for (const k of [h, sku].filter(Boolean)) {
@@ -485,7 +516,10 @@ async function shopifyCheckout(cartItems, session=null) {
 
   // Guest path (anonymous buyer, or authenticated path fell through): create
   // the cart directly via the Storefront API, exactly as before.
-  const input = { lines };
+  // En la UE el carrito nace en el pais del visitante: el checkout abre ya con
+  // los precios de su mercado (IVA incluido), los mismos que vio en la tienda.
+  const pais = await paisDelVisitante();
+  const input = esUE(pais) ? { lines, buyerIdentity: { countryCode: pais } } : { lines };
   const data = await shopifyQuery(
     `mutation cartCreate($input: CartInput!) {
       cartCreate(input: $input) {
@@ -2584,6 +2618,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
               <span style={{ fontSize:10, color:S.muted, textTransform:'uppercase', letterSpacing:1 }}>Total</span>
               <span style={{ fontSize:20, fontWeight:800, color:S.accent }}>€{total.toFixed(2)}</span>
             </div>
+            <div style={{ fontSize:10, color:S.muted, lineHeight:1.5, margin:'-6px 0 12px' }}>{notaDelCarrito(paisResuelto || PAIS_POR_DEFECTO)}</div>
             {err&&<div style={{ fontSize:10, color:S.danger, marginBottom:10, lineHeight:1.5 }}>{err}</div>}
             <Btn ch={loading?'Creating Checkout…':'Checkout via Shopify'} onClick={handleCheckout} disabled={loading} full />
             <div style={{ fontSize:8, color:S.muted, textAlign:'center', marginTop:8, letterSpacing:1.5 }}>CARD · PAYPAL · CRYPTO</div>
@@ -3738,7 +3773,7 @@ function ZipImporter() {
           _alreadyLive: estaEnTienda(vivos, catno),
           'Handle': handle, 'Title': title || catno, 'Body (HTML)': `${descHtml}${audioHtml}`, 'Vendor': artist,
           'Product Category': 'Media > Music & Sound Recordings > Vinyl', 'Type': '',
-          'Tags': ['vinyl', 'source:ws', label ? `label:${label}` : '', ...tagsDeGenero(genre, { sku: catno, title }).tags, String(year)].filter(Boolean).join(', '),
+          'Tags': ['vinyl', 'source:ws', label ? tagSello(label) : '', ...tagsDeGenero(genre, { sku: catno, title }).tags, String(year)].filter(Boolean).join(', '),
           'Published': 'TRUE', 'Option1 Name': 'Title', 'Option1 Value': 'Default Title', 'Option1 Linked To': '',
           'Option2 Name': '', 'Option2 Value': '', 'Option2 Linked To': '',
           'Option3 Name': '', 'Option3 Value': '', 'Option3 Linked To': '',
@@ -3930,11 +3965,6 @@ function ZipImporter() {
 // ── TRIPLE VISION IMPORTER (Drum & Bass) ──────────────────────
 // ── TRIPLE VISION helpers (invoice-PDF-driven; nothing hardcoded per-order) ──
 
-// Space-normalized join key. "FOKUZ 016.2" -> "FOKUZ016.2"; upper-cased.
-function tvKey(catno) {
-  return String(catno || '').replace(/\s+/g, '').toUpperCase().trim();
-}
-
 // Map a TV "label" string to the storefront label tag (real names in dropdown).
 function tvLabelTag(label, catno) {
   const l = (label || '').trim();
@@ -3977,15 +4007,8 @@ async function parseTvInvoicePdf(pdfBlob) {
     const ys = Object.keys(byLine).map(Number).sort((a, b) => b - a);
     for (const y of ys) text += byLine[y].join(' ').replace(/\s+/g, ' ').trim() + '\n';
   }
-  const out = {};
-  // In-browser pdfjs lays each item row out as:
-  //   {10-digit code} {catno(+spaced)} {TOTAL} IL {QTY} {description} {pct} {PRICE}
-  // (Different from the server text layer — price is LAST, total comes early.)
-  const lineRe = /^\d{10}\s+(.+?)\s+([\d.,]+)\s+IL\s+(\d+)\s+(.+?)\s+\d+\s+([\d.,]+)$/;
-  // cat-no = leading token(s); TV cat-nos can contain a space ("FOKUZ 016.2",
-  // "FOKUZLP 003"), a dot (".1"/".2"), a hyphen suffix ("-2024"), or trailing "_".
-  const catRe = /^([A-Z0-9]+(?:\.\d+)?(?:LP)?(?:[\s-][0-9][\w.]*)?[A-Z0-9]*_?)/i;
-  const eu = (s) => parseFloat(s.replace(/\./g, '').replace(',', '.')); // "8,89" / "1.234,56"
+  // Las lineas de articulo (y la suma de las repetidas y los abonos): tvInvoice.mjs.
+  const out = parseTvInvoiceLines(text);
   // Numero de factura: la linea "Invoice number:" y, un par de lineas mas abajo
   // (en medio va la direccion), el numero solo: "202632312". La shelf list y el
   // presupuesto no llevan esa linea: sin numero, Add stock lo pide a mano.
@@ -3993,18 +4016,6 @@ async function parseTvInvoicePdf(pdfBlob) {
   const iNum = lineas.findIndex(l => /^Invoice number:?$/i.test(l.trim()));
   const numero = iNum >= 0 ? (lineas.slice(iNum + 1, iNum + 5).find(l => /^\d{6,}$/.test(l.trim())) || '').trim() : '';
   Object.defineProperty(out, '_documento', { value: numero ? { tipo: 'factura', numero: claveDocumento('TV', numero), placeholder: 'TV-…' } : null, enumerable: false });
-  for (const raw of text.split('\n')) {
-    const line = raw.trim();
-    const m = lineRe.exec(line);
-    if (!m) continue;
-    const head = m[1];                 // catno (+ maybe leading desc tokens)
-    const qty  = parseInt(m[3], 10);   // QTY
-    const cost = eu(m[5]);             // PRICE (per item) — last column
-    const cm = catRe.exec(head);
-    const catno = (cm ? cm[1] : head.split(/\s+/)[0]).trim();
-    const key = tvKey(catno);
-    if (key) out[key] = { catno, qty: qty || 1, cost: isNaN(cost) ? null : cost };
-  }
   return out;
 }
 
@@ -4070,8 +4081,11 @@ function TripleVisionImporter() {
       for (let i = 0; i < keys.length; i++) {
         const key = keys[i];
         const inv = invoice[key];
-        const meta = metaByKey[key] || {};
-        const zipFile = zipByKey[key];
+        // TV factura algunos catnos con un "_" final (FOKUZ065.3_) que ni su CDN
+        // ni su ficha llevan: sin el, el ZIP y la metadata tambien casan.
+        const sinGuion = key.replace(/_+$/, '');
+        const meta = metaByKey[key] || metaByKey[sinGuion] || {};
+        const zipFile = zipByKey[key] || zipByKey[sinGuion];
         const safeKey = key.replace(/[^A-Za-z0-9_-]+/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
         setProgress({ done:i, total, current:`${key} — processing…` });
 
@@ -4135,7 +4149,7 @@ function TripleVisionImporter() {
         const handle = key.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'');
         const descHtml  = buildDescriptionHtml({ artist, title, label, year, tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}</script>` : '';
-        const tags = ['vinyl','source:tv', label?`label:${label}`:'', ...tagsDeGenero(genre, { sku: key, title }).tags, 'dnb', String(year)]
+        const tags = ['vinyl','source:tv', label?tagSello(label):'', ...tagsDeGenero(genre, { sku: key, title }).tags, tvEsDnb(genre)?'dnb':'', String(year)]
           .filter(Boolean).join(', ');
 
         processed.push({
@@ -4927,7 +4941,7 @@ function RubadubImporter() {
         const handle = key.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-+$/,'');
         const descHtml  = buildDescriptionHtml({ artist, title, label, year:'', tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}</script>` : '';
-        const tags = ['vinyl','source:rd', label?`label:${label}`:'', ...genero.tags(key, pdfGenre, { sku: key, title: inv.name || key })].filter(Boolean).join(', ');
+        const tags = ['vinyl','source:rd', label?tagSello(label):'', ...genero.tags(key, pdfGenre, { sku: key, title: inv.name || key })].filter(Boolean).join(', ');
 
         // Compared on the normalized key, so "YORE-011LTD" on the invoice finds
         // the live product whether it was created as yore011ltd or yore-011ltd.
@@ -5725,7 +5739,7 @@ function DBHImporter() {
         const descHtml  = buildDescriptionHtml({ artist, title, label, year, tracks, sourceNotes: desc });
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}<\/script>` : '';
 
-        const shopifyTags = ['vinyl','source:dbh', label?`label:${label}`:'', ...tagsDeGenero(genre, { sku: catno, title, libre: true }).tags, String(year), tags?tags:''].filter(Boolean).join(', ');
+        const shopifyTags = ['vinyl','source:dbh', label?tagSello(label):'', ...tagsDeGenero(genre, { sku: catno, title, libre: true }).tags, String(year), tags?tags:''].filter(Boolean).join(', ');
 
         processed.push({
           _catno: catno, _title: title, _artist: artist,
@@ -6721,7 +6735,7 @@ function MotherTongueImporter() {
         // Escribia `source:kudos` por un copia y pega: este es el de Mother
         // Tongue y sus discos deben decirlo.
         const tagParts = ['vinyl', 'source:mt'];
-        if (labelClean) tagParts.push(`label:${labelClean}`);
+        if (labelClean) tagParts.push(tagSello(labelClean));
         tagParts.push(...tagsDeGenero((genres || []).join(', '), { sku: item.catno, title: meta.title || item.catno }).tags);
         tagParts.push(String(new Date().getFullYear()));
         const shopifyTags = tagParts.join(', ');
@@ -7254,7 +7268,7 @@ function RushHourImporter() {
         const genres = genresFromTag(meta.tag);
         // Escribia `source:mt`, que es el de Mother Tongue. Este es Rush Hour.
         const tagParts = ['vinyl', 'source:rh'];
-        if (label) tagParts.push(`label:${label}`);
+        if (label) tagParts.push(tagSello(label));
         tagParts.push(...tagsDeGenero((genres || []).join(', '), { sku: catno, title }).tags);
         if (year) tagParts.push(String(year));
         const shopifyTags = tagParts.join(', ');
@@ -9571,38 +9585,11 @@ function parseWsOrder(rawHtml) {
   return { order: num ? num[1] : '', items };
 }
 
-// ── SEÑAL DE PEDIDO: TRIPLE VISION ─────────────────────────────
-// El shelf list semanal (TVORD__) es la lista de lo reservado. En texto plano
-// cada linea de la tabla cae en su propia fila:
-//   catno / descripcion / pedidos / listos / precio unidad / total
-// "Ready" es lo que ya esta fisicamente listo para salir, que no es lo mismo que
-// lo pedido: un 2/0 significa que lo pediste y aun no ha llegado a su almacen.
-// Es ACUMULATIVO: refleja todo lo reservado hasta la fecha, no solo la semana.
-function parseTvShelfList(rawHtml) {
-  const text = rdHtmlToText(String(rawHtml || ''));
-  const L = text.split('\n').map((x) => x.trim()).filter(Boolean);
-  const total = text.match(/Total amount of records:\s*(\d+)/i);
-  const items = [];
-  for (let i = 0; i < L.length - 5; i++) {
-    if (!/^[A-Z0-9][A-Za-z0-9._#/-]{2,}$/.test(L[i])) continue;
-    const [desc, ped, lis, pu, tt] = [L[i+1], L[i+2], L[i+3], L[i+4], L[i+5]];
-    if (!/^\d+$/.test(ped) || !/^\d+$/.test(lis) || !/^[\d.]+$/.test(pu) || !/^[\d.]+$/.test(tt)) continue;
-    // Algunas lineas del shelf list vienen sin artista (" - Sweet Terrorist EP"),
-    // y partir por " - " dejaba artista vacio y el titulo empezando por guion.
-    const limpio = String(desc).replace(/^\s*[-–]\s*/, '').trim();
-    const [artist, ...resto] = limpio.split(/\s+-\s+/);
-    items.push({
-      catno: L[i],
-      artist: resto.length ? artist.trim() : '',
-      title: resto.length ? resto.join(' - ').trim() : limpio,
-      qty: parseInt(ped, 10),
-      ready: parseInt(lis, 10),
-      dealerPrice: Number(pu) || null,
-    });
-    i += 5;
-  }
-  return { total: total ? parseInt(total[1], 10) : null, items };
-}
+// ── SEÑAL DE PEDIDO: TRIPLE VISION Y DBH ───────────────────────
+// Viven en lib/order-signals.mjs (parseTvOrderSignal, parseDbhOrder), con sus
+// tests: TVORD__ es la confirmacion de pedido reenviada o el shelf list
+// semanal (acumulativo, con backorders); DBHORD__ es el "Your Order has been
+// received" de DBH.
 
 // ── CARPETA LOCAL DE PROMOPACKS ────────────────────────────────
 // Los ZIP ya estan bajados en Google Drive (Assets/{distribuidor}/). Leerlos de
@@ -9773,7 +9760,7 @@ async function mailFetchBody(secret, name) {
 // Sirve para ver de un vistazo si el Apps Script ha dejado de empujar: estuvo
 // parado del 28-08 al 16-09 sin que nada lo dijera.
 const MAIL_DISTRIBUIDOR = { RD: 'Rubadub', RDORD: 'Rubadub', TV: 'Triple Vision', TVORD: 'Triple Vision',
-                            WS: 'W&S', WSORD: 'W&S', DBH: 'DBH', MT: 'Mother Tongue', KUDOS: 'Kudos' };
+                            WS: 'W&S', WSORD: 'W&S', DBH: 'DBH', DBHORD: 'DBH', MT: 'Mother Tongue', KUDOS: 'Kudos' };
 function mailFreshness(idx) {
   const out = {};
   for (const e of idx || []) {
@@ -9929,6 +9916,8 @@ const MAIL_SOURCES = {
   SUBWAX: { label: 'Subwax',       kind: 'material' },
   WSORD: { label: 'W&S · pedido',  kind: 'pedido'   },
   RDORD: { label: 'RD · pedido',   kind: 'pedido'   },
+  TVORD: { label: 'TV · pedido',   kind: 'pedido'   },
+  DBHORD: { label: 'DBH · pedido', kind: 'pedido'   },
   // Llegan como Fwd de Eduardo (ver FUENTES_REENVIO): sin parser todavia, se
   // listan como material para verlos en la tabla.
   MT:    { label: 'Mother Tongue', kind: 'material' },
@@ -10330,6 +10319,27 @@ function ListenInbox({ onCargar, ultimaCarga }) {
     finally { setPidiendo(''); }
   };
 
+  // Fichas que una pasada se salto (2026-12-03: el parser de Subwax perdia las
+  // que traen el precio en un <div> aparte). El worker reabre los correos ya
+  // cerrados; va por tandas (su tope por pasada) hasta que no quede nada.
+  const [repasando, setRepasando] = useState(false);
+  const repasarSubwax = async () => {
+    setRepasando(true); setErr('');
+    try {
+      let nuevos = 0, vueltas = 0, quedan = true;
+      while (quedan && vueltas++ < 12) {
+        const r = await fetch(`${WORKER_URL}?action=listen-run&fuente=SUBWAX&dias=14&reabrir=1`, { method: 'POST', headers: { 'Authorization': `Bearer ${secret}` } });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        nuevos += d.nuevos || 0;
+        quedan = !!d.quedan;
+        setAviso(`Repasar Subwax — ${nuevos} disco(s) nuevos${quedan ? ', sigue…' : '.'}`);
+      }
+      await cargarVista(vista);
+    } catch (e) { setErr(`Repasar Subwax: ${e.message}`); }
+    finally { setRepasando(false); }
+  };
+
   // "Cargar elegidos": TODOS los elegidos (no solo la pagina abierta) al
   // manifest del Pre-order. Solo mete filas; "cargado" lo marca "List pre-orders".
   // La lista de KV puede ir hasta 60 s por detras de una decision recien tomada
@@ -10552,6 +10562,9 @@ function ListenInbox({ onCargar, ultimaCarga }) {
               ? <span style={{ ...btn, color: S.accent, borderColor: `${S.accent}55`, cursor: 'default' }}>✓ {todoAnadido?.vista === vista ? todoAnadido.n : pistasVisibles} en cola</span>
               : <button onClick={() => setTodoAnadido({ vista, n: aCola(conAudio) })} style={btn}>+ todo a la cola ({pistasVisibles} pistas)</button>)}
             <button onClick={() => cargarVista(vista)} disabled={cargando} style={btn}>{cargando ? '…' : '↻ recargar'}</button>
+            <button onClick={repasarSubwax} disabled={repasando} style={btn}
+              title="Vuelve a leer los correos de Subwax de los últimos 14 días. Lo que ya está en la bandeja, rechazado o en la tienda no se toca: solo entra lo que faltó.">
+              {repasando ? 'Repasando…' : '↻ repasar Subwax (14 días)'}</button>
           </div>
           {promote?.pruebas && <div style={{ marginBottom: 10, padding: '6px 10px', border: '1px solid #ff880077', background: '#1a1000', borderRadius: 2, fontSize: 10, color: '#ff8800', fontWeight: 700 }}>
             CSV de pruebas: "List pre-orders" copia el audio a {promote.audio} y {promote.covers}. No importes ese CSV en Shopify.
@@ -11209,7 +11222,7 @@ function PreorderImporter() {
     // El total se fija ANTES de empezar y cuenta las cuatro fases. Si solo se
     // cuenta el material, los primeros segundos —leer las señales de pedido— se
     // pasan en "0/0" y el boton parece colgado.
-    const nSeñales = mailIdx.filter(e => ['WSORD','TVORD'].includes(e.prefix)).length
+    const nSeñales = mailIdx.filter(e => ['WSORD','TVORD','DBHORD'].includes(e.prefix)).length
                    + mailIdx.filter(e => e.kind === 'pedido' && e.prefix === 'RD').length;
     const nMaterial = mailIdx.filter(e => e.kind === 'material' && ['RD','TV'].includes(e.prefix)).length;
     setMailProgress({ done: 0, total: nSeñales + nMaterial, fase: 'leyendo pedidos' });
@@ -11242,8 +11255,22 @@ function PreorderImporter() {
       paso();
     }
     for (const e of mailIdx.filter(x => x.prefix === 'TVORD')) {
-      const { items } = parseTvShelfList(await traer(e.name));
+      // Confirmacion de pedido reenviada o shelf list semanal: lo distingue el
+      // cuerpo (parseTvOrderSignal), no el nombre.
+      const { items } = parseTvOrderSignal(await traer(e.name));
       for (const it of items) anotar(it.catno, { ...it, src: 'tv', _fecha: e.date });
+      paso();
+    }
+    // DBH: "Your Order has been received". Trae catno, artista, titulo y
+    // cantidad, sin precio; la ficha completa (dealer, portada, ZIP, fecha) se
+    // busca despues en sus anuncios archivados.
+    const pedidosDbh = new Map();   // rdKey(catno) -> catno
+    for (const e of mailIdx.filter(x => x.prefix === 'DBHORD')) {
+      const { items } = parseDbhOrder(await traer(e.name));
+      for (const it of items) {
+        anotar(it.catno, { ...it, src: 'dbh', _fecha: e.date });
+        if (rdKey(it.catno)) pedidosDbh.set(rdKey(it.catno), it.catno);
+      }
       paso();
     }
 
@@ -11311,6 +11338,25 @@ function PreorderImporter() {
       }
     }
 
+    // ── 2b. Ficha de DBH para lo pedido a DBH ─────────────────
+    // Los anuncios de DBH no pasan por el parseo de arriba (van a la bandeja de
+    // escucha), asi que un pedido de DBH no tendria ni precio ni ZIP. Se buscan
+    // SOLO los anuncios cuyo asunto nombra el catno pedido: abrir los ~100
+    // correos de DBH para cuatro discos seria tirar peticiones.
+    for (const [k] of pedidosDbh) {
+      if (best.has(k)) continue;
+      const cand = mailIdx.filter(e => e.prefix === 'DBH' && rdKey(e.subject).includes(k)).slice(0, 4);
+      for (const e of cand) {
+        let rows = [];
+        try { rows = parseDbhEmail(await traer(e.name)); } catch { /* un email raro no tumba la vista */ }
+        const row = rows.find(r => rdKey(r.catno) === k);
+        if (!row) continue;
+        best.set(k, { ...row, _email: e.name, _emailDate: e.date, _rank: 2,
+                      _ordered: false, _qty: null, _trackers: [], _fechaPedido: '' });
+        break;
+      }
+    }
+
     // ── 3. Cruzar con la señal de pedido ──────────────────────
     for (const [k, ped] of pedidoPorCatno) {
       const r = best.get(k);
@@ -11362,15 +11408,27 @@ function PreorderImporter() {
     const clavesUnlisted = new Set(unlisted.map(u => rdKey(u.sku)).filter(Boolean));
     const skuUnlisted = new Map(unlisted.map(u => [rdKey(u.sku), u.sku]));
     const indice = indiceTienda([...live, ...clavesUnlisted]);
+    // El mismo disco con el catno escrito distinto por otro distribuidor
+    // (MO50 de Rubadub = M050 de W&S): duplicados.mjs, por titulo + artista +
+    // catno casi igual. Si lo que llega manda sobre lo que hay (W&S sobre
+    // Rubadub) no se bloquea: se avisa de que ficha borrar.
+    const fichasTienda = indiceFichas(live.fichas);
+    const dupLote = duplicadosEnLote([...best.values()].filter(r => !buscaEnTienda(indice, r.catno)));
     const all = [...best.values()].map(r => {
       const como = buscaEnTienda(indice, r.catno);
       const esUnlisted = !!como && clavesUnlisted.has(como) && !live.has(como);
+      const dup = como ? null : buscaDuplicado(fichasTienda, r);
+      const manda = !!dup && prioridadFuente(r.source) < prioridadFuente(dup.source);
+      const jefe = como ? null : dupLote.get(rdKey(r.catno));
       return {
       ...r,
-      _live: !!como,
+      _live: !!como || (!!dup && !manda),
       _unlisted: esUnlisted,
+      _dupSustituye: manda ? `${dup.sku || dup.handle}${dup.source ? ` (${dup.source})` : ''}` : '',
+      _dupDe: jefe ? `${jefe.catno}${jefe.source ? ` (${jefe.source})` : ''}` : '',
       // Con que SKU encajo cuando no es el mismo catno: se ve en "ya en tienda".
-      _liveComo: como && como !== rdKey(r.catno) ? (live.skuReal?.get(como) || skuUnlisted.get(como) || como) : '',
+      _liveComo: dup && !manda ? (dup.sku || dup.handle)
+        : como && como !== rdKey(r.catno) ? (live.skuReal?.get(como) || skuUnlisted.get(como) || como) : '',
       _ordSrcs: r._ordSrcs || (r._ordered ? [r.source] : []),
       };
     });
@@ -11386,8 +11444,9 @@ function PreorderImporter() {
     const { visibles } = clasificaFilas(all, { enTienda: k => live.has(k), rechazos });
 
     setMailRows(all);
-    // Solo se marcan solos los pedidos que se ven: un rechazado no se cuela.
-    setMailPick(Object.fromEntries(visibles.map(r => [rdKey(r.catno), !!r._ordered])));
+    // Solo se marcan solos los pedidos que se ven: un rechazado no se cuela, ni
+    // un duplicado de otro distribuidor.
+    setMailPick(Object.fromEntries(visibles.map(r => [rdKey(r.catno), !!r._ordered && !r._live && !r._dupDe])));
     setMailBusy('');
     if (!all.length) setMailError('No salió ningún release del archivo.');
   };
@@ -11435,8 +11494,17 @@ function PreorderImporter() {
     const skuUnlisted = new Map(unlisted.map(u => [rdKey(u.sku), u.sku]));
     const indice = indiceTienda([...live, ...clavesUnlisted]);
     const filas = [];
+    const fichasTienda = indiceFichas(live.fichas);
     for (const d of discos) {
       const como = buscaEnTienda(indice, d.catno);
+      // Mismo disco con otro catno (duplicados.mjs). La bandeja no trae W&S,
+      // asi que lo que hay en la tienda nunca pierde contra lo que llega aqui
+      // salvo que la prioridad diga otra cosa.
+      const dup = como ? null : buscaDuplicado(fichasTienda, { catno: d.catno, title: d.title, artist: d.artist });
+      if (dup && !(prioridadFuente(String(d.distribuidor || '').toLowerCase()) < prioridadFuente(dup.source))) {
+        out.enTienda.push({ clave: d.clave, catno: d.catno, como: dup.sku || dup.handle, handle: dup.handle });
+        continue;
+      }
       if (como) {
         out.enTienda.push({ clave: d.clave, catno: d.catno, como: live.skuReal?.get(como) || skuUnlisted.get(como) || como,
           handle: live.handleDe?.get(como) || (clavesUnlisted.has(como) ? `${skuUnlisted.get(como) || como} (unlisted)` : '') });
@@ -11505,7 +11573,7 @@ function PreorderImporter() {
     // texto por esto. Se queda en el manifest para que process() pueda usarla.
     const clean = picked.map(({ _gbp, _warnings, _digest, _email, _emailDate, _rank, _ordered,
                                 _live, _qty, _ready, _ordSrcs, _trackers,
-                                _liveComo, _rechazadoEl, _fechaPedido, _unlisted, ...row }) => row);
+                                _liveComo, _rechazadoEl, _fechaPedido, _unlisted, _dupSustituye, _dupDe, ...row }) => row);
     setManifest(prev => {
       const byCatno = new Map(prev.map(r => [r.catno.toUpperCase(), r]));
       for (const row of clean) byCatno.set(row.catno.toUpperCase(), row);
@@ -11876,7 +11944,7 @@ function PreorderImporter() {
         const tagList = [
           'vinyl',
           `source:${m.source || 'dbh'}`,
-          label ? `label:${label}` : '',
+          label ? tagSello(label) : '',
           ...tagsDeGenero(genre, { sku: m.catno || '', title: m.title || '', libre: m.source === 'dbh' }).tags,
           ...dnbTagsFor(m.source, genre),
           year ? String(year) : '',
@@ -11946,7 +12014,7 @@ function PreorderImporter() {
   const tagsForRow = (r) => [
     'vinyl',
     `source:${r._source || 'dbh'}`,
-    r._label ? `label:${r._label}` : '',
+    r._label ? tagSello(r._label) : '',
     ...tagsDeGenero(r._genre, { sku: r._catno || '', title: r._title || '', libre: r._source === 'dbh' }).tags,
     ...dnbTagsFor(r._source, r._genre),
     r._year || '',
@@ -12116,7 +12184,7 @@ function PreorderImporter() {
                 const on = !!mailPick[k];
                 // El mismo disco pedido a dos distribuidores llega dos veces.
                 const dup = (r._ordSrcs||[]).length > 1;
-                const bloqueada = r._live || r._added;
+                const bloqueada = r._live || r._added || !!r._dupDe;
                 const enCarpeta = !!(zipDir && zipDir.idx.has(k));
                 const col = r._live?S.muted:r._ordered?S.accent:S.danger;
                 return (
@@ -12182,6 +12250,8 @@ function PreorderImporter() {
                       </span>);
                   })()}
                   {r._liveComo&&<span title="Mismo disco con otro sufijo o ceros en Shopify" style={{fontSize:8,color:S.muted,flexShrink:0,whiteSpace:'nowrap'}}>en tienda como {r._liveComo}</span>}
+                  {r._dupDe&&<span title="El mismo disco anunciado por otro distribuidor en este lote: entra solo el que manda (W&S sobre Rubadub)" style={{fontSize:8,color:'#ff8800',fontWeight:700,flexShrink:0,whiteSpace:'nowrap'}}>duplicado de {r._dupDe}</span>}
+                  {r._dupSustituye&&<span title="Ya está en la tienda desde otro distribuidor con el catno escrito distinto. W&S manda: si cargas este, borra la otra ficha en Shopify" style={{fontSize:8,color:'#ff8800',fontWeight:700,flexShrink:0,whiteSpace:'nowrap'}}>duplica a {r._dupSustituye} — bórrala al cargar este</span>}
                   {r._rechazadoEl&&<span title={`"No, por ahora" caducado: pasaron ${DIAS_RECHAZO_TEMPORAL} días`} style={{fontSize:8,color:'#ff8800',flexShrink:0,whiteSpace:'nowrap'}}>rechazado el {fechaCorta(r._rechazadoEl)}</span>}
                   {!r._live && !r._added && (
                     <>
@@ -13078,6 +13148,10 @@ async function cargarEnTienda() {
   catch (e) { const s = new Set(); s.skuReal = new Map(); s.error = e?.message || 'error'; return s; }
 }
 const estaEnTienda = (live, catno) => !!live && live.has(rdKey(catno));
+
+// Tag del sello. Shopify separa los tags por comas: "Dance, Shake, Swing!"
+// entraba como tres tags (label:Dance, Shake, Swing!). La coma pasa a espacio.
+const tagSello = (label) => `label:${String(label || '').replace(/\s*,\s*/g, ' ').replace(/\s+/g, ' ').trim()}`;
 
 // El numero de un documento como clave del libro de stock ("962/2026" no vale).
 const claveDocumento = (prefijo, numero) =>
@@ -14713,6 +14787,7 @@ function PolicyPage({ page, onNavigate }) {
   // Lo prerenderizado, si es esta misma pagina (se lee en el primer render,
   // antes de que React sustituya el contenido de #root).
   const [policy, setPolicy] = useState(() => {
+    if (page.local) return ABOUT_PAGE;   // /about: el texto vive en policies.mjs
     const el = typeof document !== 'undefined' && document.querySelector(`[data-policy-type="${page.type}"]`);
     return el ? { title: el.getAttribute('data-policy-title') || page.title, lastUpdated: el.getAttribute('data-policy-updated') || '', html: el.innerHTML } : null;
   });
@@ -16306,6 +16381,14 @@ export default function App() {
             <ILink key={pg.path} to={`${pg.path}/`} onNavigate={(to)=>{setCartOpen(false);navigate(to);window.scrollTo(0,0);}} style={{fontSize:9,color:S.muted,letterSpacing:1.5,textTransform:'uppercase',transition:'color 0.15s'}}>{pg.label}</ILink>
           ))}
         </nav>
+        {/* Quien esta detras de la tienda, a la vista en todas las paginas
+            (Merchant Center lo exige). Mismo texto que el pie prerenderizado. */}
+        <p style={{fontSize:10,color:S.muted,lineHeight:1.7,margin:'14px auto 0',maxWidth:'70ch'}}>
+          {BUSINESS.about}<br />
+          {TAX_NOTE}<br />
+          {BUSINESS_LINE} · <a href={`mailto:${CONTACT_LINKS.email}`} style={{color:S.muted}}>{CONTACT_LINKS.email}</a><br />
+          <a href={CONTACT_LINKS.instagram.url} target="_blank" rel="me noopener noreferrer" style={{color:S.muted}}>Instagram {CONTACT_LINKS.instagram.label}</a> · <a href={CONTACT_LINKS.discogs.url} target="_blank" rel="me noopener noreferrer" style={{color:S.muted}}>{CONTACT_LINKS.discogs.label}</a>
+        </p>
       </footer>
 
 

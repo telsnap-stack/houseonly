@@ -490,17 +490,31 @@ export function parseDbhEmail(raw) {
 // la prosa y "Price: 9,69€ / Audio clips / Download files". Sin genero ni fecha.
 // "Download files" es un tracker de un salto al ZIP de subwax.es; "Audio clips"
 // es un SoundCloud privado y no se usa.
-const SUBWAX_FICHA = /<div\b[^>]*>\s*<span\b[^>]*>\s*<strong>([\s\S]*?)<\/strong>\s*<\/span>\s*<br\s*\/?>\s*<span\b[^>]*>([\s\S]*?)<\/span>([\s\S]*?)<\/div>/gi;
+//
+// El resto de la ficha no cabe en un patron (2026-12-03, semana 49): la linea
+// "Price:" viene a veces en un <div> propio detras del de la ficha (MOD001), o
+// la prosa va en <div> anidados (SQZ001). Y ese <div> del precio empieza igual
+// que una ficha (<div><span><strong>): sin tope, la cabecera se tragaba todo
+// hasta la ficha siguiente — MOD001 se perdia y MTHRA005 salia con artista
+// "Price: 8,99€ / Audio clips / Download files … --> Various". Por eso el patron
+// solo casa cabecera + linea de catalogo (sin cruzar un <div>) y el cuerpo es lo
+// que sigue hasta el final de su celda o la ficha siguiente.
+const SUBWAX_FICHA = /<div\b[^>]*>\s*<span\b[^>]*>\s*<strong>((?:(?!<\/?div\b)[\s\S])*?)<\/strong>\s*<\/span>\s*<br\s*\/?>\s*<span\b[^>]*>((?:(?!<\/?div\b)[\s\S])*?)<\/span>/gi;
 const SUBWAX_PORTADA = /<img\b[^>]*src="(https:\/\/mcusercontent\.com\/[^"]+\/images\/[^"]+)"/gi;
 
 export function parseSubwaxEmail(raw) {
   const html = String(raw || '');
   const rows = [];
-  for (const m of html.matchAll(SUBWAX_FICHA)) {
-    const cuerpo = m[3];
-    if (!/Price:/i.test(cuerpo)) continue;
+  const fichas = [...html.matchAll(SUBWAX_FICHA)];
+  for (const [n, m] of fichas.entries()) {
     // "Big Motion<br>(Incl. ... Remixes)": el salto de linea es un espacio.
     const cabeza = dbhTexto(m[1].replace(/<br\s*\/?>/gi, ' '));
+    if (/^Price:/i.test(cabeza)) continue;   // el <div> del precio no es una ficha
+    const desde = m.index + m[0].length;
+    const celda = html.indexOf('</td>', desde);
+    const sigue = fichas.slice(n + 1).find(x => !/^\s*(?:<[^>]+>\s*)*Price:/i.test(x[1]))?.index ?? html.length;
+    const cuerpo = html.slice(desde, Math.min(celda < 0 ? html.length : celda, sigue));
+    if (!/Price:/i.test(cuerpo)) continue;
     const linea = dbhTexto(m[2]).split(' - ');
     if (linea.length < 2 || !linea[0]) continue;
     const corte = cabeza.indexOf(' - ');

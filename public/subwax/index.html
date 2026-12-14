@@ -80,6 +80,7 @@ select{max-width:200px}
 .pill.shop{color:var(--ok);border-color:var(--ok)}
 .pill.ordered{color:var(--info);border-color:var(--info)}
 .pill.gone{color:var(--bad);border-color:var(--bad)}
+.pill.mail{color:#e0a030;border-color:#e0a030}
 .row .ctl{grid-row:1/3;grid-column:2;display:flex;align-items:center;gap:8px}
 .price{font-family:var(--mono);font-size:12.5px;min-width:52px;text-align:right}
 .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
@@ -247,10 +248,20 @@ const fecha = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocal
 const hace = iso => { const m = (Date.now() - Date.parse(iso)) / 60000; if (!(m >= 0)) return ''; if (m < 60) return `${Math.round(m)} min`; if (m < 48 * 60) return `${Math.round(m / 60)} h`; return `${Math.round(m / 1440)} días`; };
 
 let SECRET = '';
-let DATA = [], GONE = [], ORDERS = [], LAST = null, UPDATED = '', BANDEJA = {};
+let DATA = [], GONE = [], ORDERS = [], LAST = null, UPDATED = '', BANDEJA = {}, HOJA = 0;
 let tab = 0, selId = null, tall = false, carts = { order: {}, pre: {} };
-try { const c = JSON.parse(localStorage.getItem("subwax_carts") || "null"); if (c && c.order && c.pre) carts = c; } catch (e) { }
-function saveCart() { try { localStorage.setItem("subwax_carts", JSON.stringify(carts)); } catch (e) { } }
+// En memoria el carrito va por id (posicion en DATA); en disco, por catno: la
+// posicion cambia en cuanto la stocklist gana o pierde una fila, y un carrito
+// guardado por posicion acababa apuntando a otro disco.
+let cartsViejo = null, cartsCat = null;
+try { const c = JSON.parse(localStorage.getItem("subwax_carts_v2") || "null"); if (c && c.order && c.pre) cartsCat = c; } catch (e) { }
+if (!cartsCat) try { const c = JSON.parse(localStorage.getItem("subwax_carts") || "null"); if (c && c.order && c.pre) cartsViejo = c; } catch (e) { }
+function porCat() {
+  const out = { order: {}, pre: {} };
+  for (const k of ["order", "pre"]) for (const id in carts[k]) { const r = DATA[id]; if (r && carts[k][id] > 0) out[k][r.cat] = carts[k][id]; }
+  return out;
+}
+function saveCart() { cartsCat = porCat(); try { localStorage.setItem("subwax_carts_v2", JSON.stringify(cartsCat)); } catch (e) { } }
 
 // ── API ──────────────────────────────────────────────────────
 async function api(action, opts = {}) {
@@ -283,13 +294,25 @@ $("#loginForm").addEventListener('submit', async e => {
 // ── Datos ────────────────────────────────────────────────────
 function aplica(j, opts = {}) {
   const st = j.stock || { rows: [], gone: [], updated_at: '' };
-  DATA = st.rows.map((r, i) => ({ ...r, id: i }));
+  // Lo que hay en el carrito, por catno, antes de cambiar DATA (los ids se renumeran).
+  const antes = DATA.length ? porCat() : cartsCat;
+  // Elegidos de la bandeja que Subwax no tiene en su hoja: van al final, como pre-orders.
+  const enHoja = new Set(st.rows.map(r => norm(r.cat)));
+  const correo = (j.solo_correo || []).filter(r => !enHoja.has(norm(r.cat)));
+  HOJA = st.rows.length;
+  DATA = [...st.rows, ...correo].map((r, i) => ({ ...r, id: i }));
+  if (antes) {
+    const idDe = new Map(DATA.map(r => [r.cat, r.id]));
+    carts = { order: {}, pre: {} };
+    for (const k of ["order", "pre"]) for (const cat in antes[k]) if (idDe.has(cat)) carts[k][idDe.get(cat)] = antes[k][cat];
+  } else if (cartsViejo) { carts = cartsViejo; }   // carrito de antes de este cambio: se lee una vez por posicion
+  cartsViejo = null; saveCart();
   GONE = st.gone.map((r, i) => ({ ...r, id: 100000 + i, section: 'GONE' }));
   UPDATED = st.updated_at; LAST = j.last_refresh; ORDERS = j.orders || []; BANDEJA = j.bandeja || {};
   PRIMERA = DATA.reduce((m, x) => (!m || x.first_seen < m) ? x.first_seen : m, '');
   const emb = DATA.filter(r => r.embed).length, pend = DATA.filter(r => r.listen && !r.embed && !r.embed_error).length;
   $("#status").innerHTML = UPDATED
-    ? `Stocklist de hace <b>${hace(UPDATED)}</b> · <b>${DATA.length}</b> discos · audio <b>${emb}</b>${pend ? ` · resolviendo ${pend}…` : ''} · en tienda <b>${DATA.filter(r => r.shop).length}</b>`
+    ? `Stocklist de hace <b>${hace(UPDATED)}</b> · <b>${HOJA}</b> discos${DATA.length > HOJA ? ` + <b>${DATA.length - HOJA}</b> elegidos solo por correo` : ''} · audio <b>${emb}</b>${pend ? ` · resolviendo ${pend}…` : ''} · en tienda <b>${DATA.filter(r => r.shop).length}</b>`
     : 'Aún no hay stocklist: pulsa «Actualizar stocklist».';
   $("#errNote").hidden = !(LAST && LAST.ok === false);
   if (LAST && LAST.ok === false) $("#errNote").textContent = `La última actualización (${fecha(LAST.at)}) falló: ${LAST.error}. Se muestra la stocklist anterior.`;
@@ -345,6 +368,7 @@ const byId = id => id >= 100000 ? GONE[id - 100000] : DATA[id];
 // todas (si no, las primeras dos semanas todo seria nuevo).
 let PRIMERA = '';
 const esNuevo = r => r.first_seen && r.first_seen !== PRIMERA && (Date.now() - Date.parse(r.first_seen)) < NUEVO_DIAS * 86400e3;
+const linea = (r, q) => ({ cat: r.cat, qty: q, label: r.label, artist: r.artist, title: r.title, price: r.price });
 function pedidoDe(cat) {   // unidades ya pedidas (sin cancelados) y última fecha
   let q = 0, last = '';
   for (const o of ORDERS) if (o.status !== 'cancelled') for (const l of o.lines) if (l.cat === cat) { q += l.qty; if (!last || o.at > last) last = o.at; }
@@ -386,7 +410,9 @@ function pills(r) {
   if (r.gone_at) p.push(`<span class="pill gone">fuera desde ${fecha(r.gone_at)}</span>`);
   const b = isPre(r) && BANDEJA[norm(r.cat)];
   if (b) p.push(`<span class="pill ${b.decision === 'preorder' || b.decision === 'cargado' ? 'shop' : b.decision === 'rechazado' ? 'gone' : ''}" title="Bandeja del tab Pre-order">bandeja: ${TRAY[b.decision] || 'sin decidir'}</span>`);
-  if (!r.listen) p.push('<span class="noaudio">sin audio</span>');
+  if (r.mail) p.push('<span class="pill mail" title="Subwax lo anunció por correo pero no está en su stocklist. Los datos y el precio salen del correo; el audio está en la bandeja del tab Pre-order.">solo en correo</span>');
+  if (r.mail) p.push('<span class="noaudio">audio en la bandeja</span>');
+  else if (!r.listen) p.push('<span class="noaudio">sin audio</span>');
   else if (!r.embed) p.push(`<span class="noaudio">${r.embed_error ? 'solo en SoundCloud' : 'resolviendo audio…'}</span>`);
   return p.join('');
 }
@@ -417,7 +443,7 @@ function select(id, play = true) {
     const src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(r.embed) + "&auto_play=" + (play ? "true" : "false") + "&color=%23d4ff00&hide_related=true&show_comments=false&show_user=true&show_teaser=false&visual=false";
     f.innerHTML = `<iframe title="SoundCloud" allow="autoplay" src="${src}"></iframe>`;
   } else {
-    f.innerHTML = `<div class="empty">${r.listen ? (r.embed_error ? 'Este disco no se puede reproducir aquí. Ábrelo con el botón SoundCloud ↗.' : 'Todavía se está resolviendo el audio de este disco. Prueba en un momento.') : 'Este disco no tiene audio en la stocklist.'}</div>`;
+    f.innerHTML = `<div class="empty">${r.mail ? 'Este disco solo llegó por correo: Subwax no lo tiene en su stocklist. Escúchalo en la bandeja del tab Pre-order del admin.' : r.listen ? (r.embed_error ? 'Este disco no se puede reproducir aquí. Ábrelo con el botón SoundCloud ↗.' : 'Todavía se está resolviendo el audio de este disco. Prueba en un momento.') : 'Este disco no tiene audio en la stocklist.'}</div>`;
   }
   if (r.listen && /^https?:/.test(r.listen)) { sc.hidden = false; sc.href = r.listen; } else sc.hidden = true;
   document.querySelectorAll(".row.sel").forEach(e => e.classList.remove("sel"));
@@ -516,7 +542,7 @@ document.addEventListener("click", async e => {
   const ya = e.target.closest("[data-ya]"); if (ya) {
     const r = byId(+ya.dataset.ya); if (!r) return;
     ya.disabled = true;
-    const j = await orderOp({ op: 'add', kind: 'preorder', date: hoy(), client: $("#client").value, lines: [{ cat: r.cat, qty: 2 }], note: 'anotado a mano desde el player' });
+    const j = await orderOp({ op: 'add', kind: 'preorder', date: hoy(), client: $("#client").value, lines: [linea(r, 2)], note: 'anotado a mano desde el player' });
     if (j && j.order) await orderOp({ op: 'status', id: j.order.id, status: 'sent' });
     if (carts.pre[r.id]) { delete carts.pre[r.id]; saveCart(); drawCart(); }
     say(j ? `${r.cat} anotado como pre-order ya enviado (2 copias).` : 'No se pudo anotar.');
@@ -583,7 +609,7 @@ $("#xlsx").onclick = async () => {
     descarga(buf, (pre ? "Pre_Order_Form_Telsnap_" : "Order_Form_Telsnap_") + new Date().toISOString().slice(0, 10) + ".xlsx");
   } catch (e) { say("No se pudo generar el archivo. Usa «Copiar lista»."); return; }
   // Se anota en el worker como borrador; "Marcar enviado" cuando salga el correo.
-  const j = await orderOp({ op: 'add', kind: pre ? 'preorder' : 'order', date, client, lines: items.map(({ r, q }) => ({ cat: r.cat, qty: q })) });
+  const j = await orderOp({ op: 'add', kind: pre ? 'preorder' : 'order', date, client, lines: items.map(({ r, q }) => linea(r, q)) });
   if (j) { carts[mode()] = {}; saveCart(); drawCart(); drawList(); }
   say(pre ? "Pre-order Form descargado y anotado. Envíalo a distribution@subwax.es y márcalo como enviado."
     : ok ? "Order Form descargado y anotado. Envíalo a distribution@subwax.es y márcalo como enviado."

@@ -784,6 +784,44 @@ function countryNameToCode(name: string): string | undefined {
   return COUNTRY_NAME_TO_CODE[name.trim().toLowerCase()];
 }
 
+/**
+ * Precio BASE de cada variante (el de catalogo, sin mercado): variantId → "17.99".
+ *
+ * Hace falta porque un draft con direccion de la UE coge el precio del mercado
+ * European Union, que desde 2026-12 lleva precios propios con el IVA dentro
+ * (lib/eu-prices.ts). Sin fijarlo, una venta de Discogs a Alemania se
+ * facturaria a 21,99 exento en vez de a 17,99 (comprobado con
+ * draftOrderCalculate el 2026-12-10).
+ */
+export async function preciosBaseDeVariantes(env: ShopifyAdminEnv, variantIds: string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(variantIds.filter(Boolean))];
+  const out = new Map<string, string>();
+  if (!ids.length) return out;
+  const r = await shopifyAdminGraphQL(env,
+    `query preciosBase($ids: [ID!]!) { nodes(ids: $ids) { ... on ProductVariant { id price } } }`, { ids });
+  if (r?.errors?.length) throw new Error(r.errors[0]?.message || 'nodes GraphQL error');
+  for (const n of r?.data?.nodes || []) {
+    const p = Number(n?.price);
+    if (n?.id && Number.isFinite(p) && p >= 0) out.set(n.id, String(n.price));
+  }
+  return out;
+}
+
+/**
+ * Las lineas del draft con el precio base fijado (`priceOverride`, en EUR).
+ * Devuelve las variantes sin precio en `faltan`: con una sola, el pedido no se
+ * crea — mejor reintentar que facturar un importe que no es el de catalogo.
+ */
+export function lineasConPrecioBase(lines: DiscogsOrderLine[], base: Map<string, string>): { lineItems: any[]; faltan: string[] } {
+  const faltan = lines.filter(l => !base.has(l.variantId)).map(l => l.variantId);
+  const lineItems = lines.map(l => ({
+    variantId: l.variantId,
+    quantity: l.quantity,
+    priceOverride: { amount: base.get(l.variantId) ?? '0', currencyCode: 'EUR' },
+  }));
+  return { lineItems, faltan };
+}
+
 export async function createDiscogsOrder(
   env: ShopifyAdminEnv,
   discogsOrderId: string,
@@ -827,8 +865,20 @@ export async function createDiscogsOrder(
   }
   if (buyer.phone) shippingAddress.phone = buyer.phone;
 
+  // Precio base de catalogo, fijado en cada linea (ver preciosBaseDeVariantes).
+  let lineItems: any[];
+  try {
+    const fijadas = lineasConPrecioBase(lines, await preciosBaseDeVariantes(env, lines.map(l => l.variantId)));
+    if (fijadas.faltan.length) {
+      return { ok: false, error: 'no base price for variant', userErrors: fijadas.faltan.map(id => ({ field: ['lineItems'], message: id })) };
+    }
+    lineItems = fijadas.lineItems;
+  } catch (e: any) {
+    return { ok: false, error: `base price lookup failed: ${e?.message || e}` };
+  }
+
   const draftInput: any = {
-    lineItems: lines.map(l => ({ variantId: l.variantId, quantity: l.quantity })),
+    lineItems,
     // Price from the Shopify catalogue, in EUR — the shop currency.
     //
     // Order #1037 (Discogs 147628-C-22, 2026-09-02) was invoiced at $36.00 USD
@@ -837,7 +887,9 @@ export async function createDiscogsOrder(
     // (Denmark), price the draft in THAT market's currency and convert back to
     // shop currency, so the catalogue price never got a look in.
     //
-    // Pinning presentment to EUR keeps the line at the euro catalogue price.
+    // Pinning presentment to EUR keeps the line at the euro catalogue price —
+    // and since 2026-12 each line also carries that price as priceOverride,
+    // because the European Union market now has its own (VAT-inclusive) prices.
     // We deliberately do NOT override with what Discogs charged: the invoice
     // records the shop's own price for the record. Shipping is not modelled
     // either — that is a shipping cost, not part of the record's line.

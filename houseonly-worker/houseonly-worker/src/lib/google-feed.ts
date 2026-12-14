@@ -24,6 +24,15 @@
 //     ya incluye el embalaje: 450 g un LP, 900 g un 2LP...). Google lo exige cuando
 //     el envio se calcula por peso, y sin el los productos salen "Not approved"
 //     (nov 2026: 1.265 de 1.265). Si una variante no tiene peso, se omite la etiqueta.
+//   - g:price = el precio del MERCADO DE ESPAÑA (contextualPricing, IVA
+//     incluido), no el precio base de la variante. El feed solo apunta a paises
+//     de la UE y Google exige alli el precio con IVA, igual que la ficha y el
+//     checkout (dic 2026: la cuenta suspendida por Misrepresentation con el feed
+//     a 17,99 y el checkout a 21,77). Si Shopify no devuelve precio de mercado
+//     en euros, va el base: nunca un precio inventado.
+//   - g:link lleva `?country=ES`: Googlebot rastrea desde EE. UU. y la tienda
+//     enseña el precio segun el pais del visitante (src/pais.mjs); con el
+//     parametro ve el mismo precio que anuncia el feed.
 
 import { shopifyAdminGraphQL, type ShopifyAdminEnv } from './shopify-admin';
 import { makeReleaseSlug } from './slug';
@@ -36,6 +45,8 @@ export interface GoogleFeedEnv extends ShopifyAdminEnv {
 export const GOOGLE_FEED_KEY = 'google:feed';
 export const GOOGLE_PRODUCT_CATEGORY = '543523';
 const SITE = 'https://houseonly.store';
+/** Pais cuyo mercado pone el precio del feed (todos los de la UE comparten precio). */
+export const FEED_COUNTRY = 'ES';
 
 /** Lo que hace falta de cada producto de la Admin API. */
 export interface AdminProduct {
@@ -48,6 +59,8 @@ export interface AdminProduct {
   featuredMedia?: { preview?: { image?: { url?: string } | null } | null } | null;
   variants: { nodes: Array<{
     sku: string | null; barcode: string | null; price: string; inventoryQuantity: number | null;
+    /** Precio en el mercado de FEED_COUNTRY (Admin API, contextualPricing). */
+    contextualPricing?: { price?: { amount?: string; currencyCode?: string } | null } | null;
     inventoryItem?: { measurement?: { weight?: { value: number; unit: string } | null } | null } | null;
   }> };
 }
@@ -103,6 +116,17 @@ function selloDeTags(tags: string[]): string {
   return t ? t.slice(t.indexOf(':') + 1).trim() : '';
 }
 
+/**
+ * El precio que paga un comprador del pais del feed: el de su mercado si viene
+ * en euros y es valido; si no, el precio base de la variante.
+ */
+export function precioDelFeed(v: { price: string; contextualPricing?: { price?: { amount?: string; currencyCode?: string } | null } | null }): number {
+  const m = v.contextualPricing?.price;
+  const mercado = Number(m?.amount);
+  if (m?.currencyCode === 'EUR' && Number.isFinite(mercado) && mercado > 0) return mercado;
+  return Number(v.price || 0);
+}
+
 /** Producto de la Admin API → item del feed, o el motivo por el que no entra. */
 export function productoAItem(p: AdminProduct): FeedItem | { skip: SkipReason } {
   if (p.status && p.status !== 'ACTIVE') return { skip: 'no_activo' };
@@ -129,9 +153,9 @@ export function productoAItem(p: AdminProduct): FeedItem | { skip: SkipReason } 
     id: sku,
     title,
     description: recorta(texto || title, 5000),
-    link: `${SITE}/products/${slug}/`,
+    link: `${SITE}/products/${slug}/?country=${FEED_COUNTRY}`,
     image_link: image,
-    price: `${Number(conStock.price || 0).toFixed(2)} EUR`,
+    price: `${precioDelFeed(conStock).toFixed(2)} EUR`,
     brand: selloDeTags(p.tags),
     mpn: sku,
     gtin: gtinValido(conStock.barcode),
@@ -198,7 +222,7 @@ const PRODUCTS_QUERY = `
       nodes {
         handle title vendor status tags descriptionHtml
         featuredMedia { preview { image { url } } }
-        variants(first: 5) { nodes { sku barcode price inventoryQuantity inventoryItem { measurement { weight { value unit } } } } }
+        variants(first: 5) { nodes { sku barcode price inventoryQuantity contextualPricing(context: { country: ${FEED_COUNTRY} }) { price { amount currencyCode } } inventoryItem { measurement { weight { value unit } } } } }
       }
     }
   }

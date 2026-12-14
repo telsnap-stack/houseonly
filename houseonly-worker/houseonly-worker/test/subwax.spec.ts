@@ -201,6 +201,30 @@ describe('subwax: puente con la bandeja de Pre-order', () => {
     expect(j.bandeja.OTRO1).toBeUndefined();
   });
 
+  it('subwax-stock devuelve en solo_correo los elegidos de Subwax que no estan en la hoja', async () => {
+    const fuera = rel('RRTRX01', { decision: 'preorder', artist: 'T. Jacques', title: 'Rowhill Trax EP', label: 'Rowhill Trax', dealerPrice: 8.29 });
+    const cargado = rel('SLUMP009', { decision: 'cargado' });
+    const pendiente = rel('PEND001', { decision: 'pendiente' });
+    const otro = rel('OTRO2', { distribuidor: 'RD', decision: 'preorder' });
+    const enHoja = rel('XRD045', { decision: 'preorder' });
+    for (const r of [fuera, cargado, pendiente, otro, enHoja]) await E.SYNC_STATE.put(`listen:rel:${r.clave}`, JSON.stringify(r), { metadata: meta(r) });
+    const j: any = await (await handleSubwaxStock(E, true)).json();
+    expect(j.solo_correo.map((r: any) => r.cat)).toEqual(['RRTRX01', 'SLUMP009']);
+    expect(j.solo_correo[0]).toMatchObject({ artist: 'T. Jacques', title: 'Rowhill Trax EP', label: 'Rowhill Trax', price: 8.29, section: 'PRE ORDERS', mail: true, listen: null });
+    for (const k of ['RRTRX01', 'SLUMP009', 'PEND001', 'OTRO2']) await E.SYNC_STATE.delete(`listen:rel:${k}`);
+  });
+
+  it('un Pre-order Form con un disco solo de correo guarda sus datos y lo deja elegido', async () => {
+    const fuera = rel('RRTRX01', { decision: 'pendiente' });
+    await E.SYNC_STATE.put(`listen:rel:RRTRX01`, JSON.stringify(fuera), { metadata: meta(fuera) });
+    const res = await handleSubwaxOrder(new Request('https://w/?action=subwax-order', { method: 'POST', body: JSON.stringify({ op: 'add', kind: 'preorder', lines: [{ cat: 'RRTRX01', qty: 2, label: 'Rowhill Trax', artist: 'T. Jacques', title: 'Rowhill Trax EP', price: 8.29 }] }) }), E, true);
+    const j: any = await res.json();
+    expect(j.order.lines[0]).toMatchObject({ cat: 'RRTRX01', qty: 2, label: 'Rowhill Trax', price: 8.29 });
+    expect(j.order.total).toBe(16.58);
+    expect(j.elegidos).toEqual(['RRTRX01']);
+    await E.SYNC_STATE.delete('listen:rel:RRTRX01');
+  });
+
   it('un Pre-order Form deja sus discos como elegidos (y levanta el rechazo); un Order Form no toca la bandeja', async () => {
     const post = (body: any) => handleSubwaxOrder(new Request('https://w/?action=subwax-order', { method: 'POST', body: JSON.stringify(body) }), E, true);
     const j: any = await (await post({ op: 'add', kind: 'preorder', lines: [{ cat: 'XRD045', qty: 2 }, { cat: 'BNSD010', qty: 2 }, { cat: 'CMR010', qty: 1 }] })).json();
