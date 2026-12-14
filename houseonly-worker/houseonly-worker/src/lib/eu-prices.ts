@@ -52,6 +52,13 @@ const LOTE = 250;
 export const MAX_POR_PASADA = 500;
 /** Ultimo fallo de los webhooks de precio (lo arregla la pasada diaria). */
 export const EU_PRICES_WEBHOOK_ERROR_KEY = 'meta:eu_prices_webhook_error';
+/**
+ * Precios base ya resueltos, para que products/update salga SIN llamar a Shopify
+ * cuando el aviso no es por el precio. El mapa entero lo escribe cada pasada por
+ * el catalogo; `...:{productId}`, el webhook. Manda el mas reciente.
+ */
+export const EU_PRICES_BASE_KEY = 'eu_prices:base';
+const BASE_PRODUCTO_TTL = 30 * 24 * 60 * 60;
 
 /**
  * Precio para la UE: base × 1,21 y al ,99 MAS CERCANO (empate, hacia arriba).
@@ -147,6 +154,22 @@ const ADD_MUTATION = `
   }
 `;
 
+/** `v`: id numerico de variante → precio base en centimos. */
+interface BasesVistas { at: number; v: Record<string, number> }
+const idNumerico = (gid: string) => String(gid).split('/').pop()!;
+const centimos = (p: unknown) => Math.round(Number(p) * 100);
+
+/** ¿Trae el aviso los mismos precios base que ya se dejaron resueltos? Solo lee KV. */
+async function baseSinCambios(env: EuPricesEnv, productId: string, variantes: unknown): Promise<boolean> {
+  if (!Array.isArray(variantes) || !variantes.length) return false;
+  const [uno, todos] = await Promise.all([
+    env.SYNC_STATE.get<BasesVistas>(`${EU_PRICES_BASE_KEY}:${productId}`, 'json'),
+    env.SYNC_STATE.get<BasesVistas>(EU_PRICES_BASE_KEY, 'json'),
+  ]);
+  const vistas = uno && (!todos || uno.at >= todos.at) ? uno : todos;
+  return !!vistas && variantes.every((x: any) => x?.price != null && vistas.v[String(x.id)] === centimos(x.price));
+}
+
 const soloDry = (env: EuPricesEnv) => env.EU_PRICES_DRY === '1';
 
 async function leer(env: EuPricesEnv, query: string, vars: Record<string, unknown>): Promise<any> {
@@ -196,6 +219,8 @@ export interface EuPricesResumen {
  */
 export async function syncEuPrices(env: EuPricesEnv, opts: { apply: boolean; max?: number }): Promise<EuPricesResumen> {
   const apply = opts.apply && !soloDry(env);
+  const at = Date.now();
+  const bases: BasesVistas = { at, v: {} };
 
   // Contra la lista de precios y no contra el precio que ve el comprador: base
   // 4,95 da 5,99 sin precio fijo y pareceria que esta puesto.
@@ -216,6 +241,7 @@ export async function syncEuPrices(env: EuPricesEnv, opts: { apply: boolean; max
       variantes++;
       const c = cambioDeVariante(v, fijos.get(v.id) ?? null);
       if (c) cambios.push(c);
+      else bases.v[idNumerico(v.id)] = centimos(v.price);
     }
     cursor = conn.pageInfo.hasNextPage ? conn.pageInfo.endCursor : null;
   } while (cursor);
@@ -224,6 +250,9 @@ export async function syncEuPrices(env: EuPricesEnv, opts: { apply: boolean; max
   const { escritos, errores } = apply
     ? await escribeFijos(env, cambios.slice(0, opts.max ?? cambios.length))
     : { escritos: 0, errores: [] as string[] };
+  // Lo escrito en esta pasada no entra en el mapa hasta la siguiente: su primer
+  // aviso cuesta una lectura y ya esta.
+  await env.SYNC_STATE.put(EU_PRICES_BASE_KEY, JSON.stringify(bases)).catch(() => {});
   const sinFijo = cambios.filter(c => !c.antes).length;
   return {
     ok: errores.length === 0,
@@ -273,22 +302,33 @@ export interface EuPricesProducto { ok: boolean; apply: boolean; escritos: numbe
  *
  * Relee el precio base en Shopify en vez de usar el del aviso: Shopify no
  * garantiza el orden de los webhooks y uno atrasado traeria el precio viejo.
- * Si ya esta bien no escribe nada, que es lo normal: products/update salta con
- * cada venta, cambio de stock o de tags. Tras escribir vuelve a mirar, por si
+ * Si ya esta bien no escribe nada. Tras escribir vuelve a mirar, por si
  * el base cambio entre la lectura y la escritura.
+ *
+ * Corte de bucle: al acabar se apunta el precio base resuelto, TAMBIEN si tras
+ * escribir el precio de la UE sigue sin cuadrar (p. ej. el catalogo de la UE
+ * desactivado). Si la propia escritura disparase otro products/update, traeria
+ * el mismo precio base y saldria en baseSinCambios. Un fallo antes de escribir
+ * no se apunta: asi lo reintenta el siguiente aviso.
  *
  * Nunca lanza: corre en waitUntil y lo que falle lo arregla la pasada diaria.
  */
 export async function fijaPreciosDeProducto(env: EuPricesEnv, productId: string): Promise<EuPricesProducto> {
   const apply = !soloDry(env);
   const out: EuPricesProducto = { ok: true, apply, escritos: 0, cambios: [] };
+  const bases: BasesVistas = { at: 0, v: {} };
+  const apunta = () => env.SYNC_STATE.put(`${EU_PRICES_BASE_KEY}:${productId}`, JSON.stringify(bases), { expirationTtl: BASE_PRODUCTO_TTL })
+    .catch(() => {});
   try {
     for (let vuelta = 0; vuelta < 3; vuelta++) {
+      bases.at = Date.now();
       const p = (await leer(env, PRODUCT_QUERY, { id: `gid://shopify/Product/${productId}` }))?.product;
-      const pendientes = ((p?.variants?.nodes || []) as VarianteEu[])
+      const variantes = (p?.variants?.nodes || []) as VarianteEu[];
+      bases.v = Object.fromEntries(variantes.map(v => [idNumerico(v.id), centimos(v.price)]));
+      const pendientes = variantes
         .map(v => cambioDeVariante({ ...v, product: { isGiftCard: p.isGiftCard, status: p.status } }))
         .filter((c): c is CambioEu => c != null);
-      if (!pendientes.length) break;
+      if (!pendientes.length) { await apunta(); break; }
       if (vuelta === 2) throw new Error('el precio de la UE sigue distinto tras escribirlo dos veces');
       out.cambios.push(...pendientes);
       if (!apply) break;
@@ -300,6 +340,7 @@ export async function fijaPreciosDeProducto(env: EuPricesEnv, productId: string)
   } catch (e: any) {
     out.ok = false;
     out.error = e?.message || String(e);
+    if (out.escritos) await apunta();
     console.error('eu-prices webhook', JSON.stringify({ productId, ...out }));
     await env.SYNC_STATE.put(EU_PRICES_WEBHOOK_ERROR_KEY,
       JSON.stringify({ at: new Date().toISOString(), productId, error: out.error })).catch(() => {});
@@ -309,7 +350,9 @@ export async function fijaPreciosDeProducto(env: EuPricesEnv, productId: string)
 
 /**
  * POST ?action=webhook-shopify-product-update — topic products/update.
- * Solo toca el precio de la UE: ni Discogs ni eBay pasan por aqui.
+ * Solo toca el precio de la UE: ni Discogs ni eBay pasan por aqui. Si el precio
+ * base es el que ya se dejo resuelto (aviso por venta, stock, tags…) sale aqui
+ * mismo, sin llamar a Shopify.
  *
  * Contesta 200 enseguida y trabaja en segundo plano: Shopify corta a los 5 s y
  * borra la suscripcion tras 8 fallos seguidos. `&sync=1` espera y devuelve el
@@ -324,9 +367,13 @@ export async function handleProductUpdateWebhook(
   if (!(await validateShopifyWebhookHmac(raw, request.headers.get('x-shopify-hmac-sha256'), env.SHOPIFY_ADMIN_CLIENT_SECRET))) {
     return json({ error: 'invalid hmac' }, 401);
   }
-  let id = '';
-  try { id = String(JSON.parse(raw)?.id ?? ''); } catch { return json({ error: 'invalid json' }, 400); }
+  let body: any;
+  try { body = JSON.parse(raw); } catch { return json({ error: 'invalid json' }, 400); }
+  const id = String(body?.id ?? '');
   if (!/^\d+$/.test(id)) return json({ ok: true, reason: 'no product id' });
+  if (await baseSinCambios(env, id, body.variants).catch(() => false)) {
+    return json({ ok: true, product_id: id, reason: 'base price unchanged' });
+  }
   if (new URL(request.url).searchParams.get('sync') === '1') return json(await fijaPreciosDeProducto(env, id));
   ctx.waitUntil(fijaPreciosDeProducto(env, id));
   return json({ ok: true, product_id: id, queued: true });
