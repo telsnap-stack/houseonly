@@ -18,6 +18,20 @@ La regla es la misma función, `precioUE()` de `lib/eu-prices.ts`.
   suscripción a `products/update` **no existía**; se crea con
   `scripts/register-products-update-webhook.mjs --commit`, DESPUÉS de desplegar.
   Discogs y eBay no pasan por esta ruta.
+- **Avisos que no son del precio** (venta, stock, tags): `products/update` sale
+  sin llamar a Shopify. Compara el precio del aviso con el último ya resuelto,
+  guardado en KV: `eu_prices:base` (mapa entero, lo escribe cada pasada, también
+  en dry) y `eu_prices:base:{productId}` (lo escribe el webhook). Si el disco aún
+  no está en ninguno, cuesta una lectura, una vez. **Hay que correr
+  `eu-prices-sync` antes de suscribir**, para que el mapa exista.
+- **Sin bucle**: escribir en la lista de precios no toca el `updatedAt` del
+  producto (el 10-12 se escribieron 1.880 precios tras las 16:38 y 1.873
+  productos seguían con fecha anterior a las 16:40). Y si algún día disparase un
+  aviso, traería el mismo precio base y saldría por el punto anterior, también
+  cuando el precio de la UE no llega a cuadrar.
+- Límite conocido: KV tarda hasta ~60 s en verse en otra ubicación. Un precio
+  cambiado y devuelto al valor anterior en menos de ese rato puede quedarse con
+  el de la UE intermedio hasta la pasada diaria.
 - Los dos releen el precio base en Shopify (los webhooks pueden llegar
   desordenados) y solo escriben si el precio de la UE es distinto.
 - **Pasada diaria**: compara contra los precios FIJOS de la lista (antes, contra
