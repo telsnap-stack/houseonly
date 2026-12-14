@@ -24,6 +24,8 @@ interface Env {
   LISTEN_PROMOTE_COVERS_PREFIX?: string;
   // Prefijo de los ZIP de W&S en LISTEN_R2 (privado). Sin definir = ws-zips/
   WS_ZIPS_R2_PREFIX?: string;
+  // '1' en staging: los precios de la UE nunca se escriben (misma tienda que prod).
+  EU_PRICES_DRY?: string;
   // STOCK_LEDGER: registro de ?action=stock-add, compartido con staging.
   STOCK_LEDGER: KVNamespace;
   // ENTITIES: artistas y sellos canonicos. Diseño en docs/entities.md.
@@ -951,7 +953,7 @@ import { runGraduation, getGraduationMode, setGraduationMode } from './lib/gradu
 import { handleIgFeed, handleIgFeedAdd, handleIgFeedRemove } from './lib/ig-feed';
 import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, handlePreorderUnlisted } from './lib/preorder-rejects';
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
-import { handleEuPricesSync, runEuPrices } from './lib/eu-prices';
+import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { handleShopPolicies } from './lib/shop-policies';
 import { handleGenerosExtra, handleGenerosExtraRebuild, recalculaGenerosExtra } from './lib/generos-extra';
 import { handleWsZips } from './lib/ws-zips';
@@ -1846,6 +1848,14 @@ export default {
     // the pending-review queue. Gated by meta:sync_35_mode (default dry).
     if (action === 'webhook-shopify-product' && request.method === 'POST') {
       return await handleProductCreateWebhook(request, env, ctx);
+    }
+
+    // ── PRODUCTS/UPDATE: PRECIO DE LA UE ────────────────────
+    // POST ?action=webhook-shopify-product-update (firmado HMAC)
+    // Si cambia el precio base, actualiza el precio fijo del mercado European
+    // Union. No pasa por Discogs ni por eBay. lib/eu-prices.ts.
+    if (action === 'webhook-shopify-product-update' && request.method === 'POST') {
+      return await handleProductUpdateWebhook(request, env, ctx);
     }
 
     // ── FASE 3B: EMAILS DE DISTRIBUIDOR ─────────────────────
@@ -3360,7 +3370,7 @@ export default {
       // Si esa pasada falla, el feed se regenera igual (el error queda en
       // meta:eu_prices_last_run).
       ctx.waitUntil(
-        runEuPrices(env, { apply: true }).catch(() => null).then(() => rebuildGoogleFeed(env)).then(
+        runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
           (err) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),
