@@ -40,6 +40,15 @@ const rutaDatos = process.argv.slice(2).find(a => !a.startsWith('--'))
   || join(dirname(fileURLToPath(import.meta.url)), 'data', 'inchbyinch-7562.json');
 const DATOS = JSON.parse(readFileSync(rutaDatos, 'utf8'));
 
+// Misma regla que stock-csv y stock-add en el worker (src/lib/stock-add.ts). Se
+// mira antes de empezar, tambien en dry-run: si no, el audio y las fichas se
+// suben y el libro de stock devuelve 400 al final. La barra de la factura va
+// como guion: INVOICE-7562/2026 → INVOICE-7562-2026.
+if (!/^[A-Z0-9][A-Z0-9._-]{2,40}$/.test(DATOS.invoice || '')) {
+  console.error(`ERROR: numero de factura no valido para el libro de stock: "${DATOS.invoice}". Usa guion en lugar de barra (INVOICE-NNNN-AAAA).`);
+  process.exit(1);
+}
+
 const CID = process.env.SHOPIFY_ADMIN_CLIENT_ID;
 const CS = process.env.SHOPIFY_ADMIN_CLIENT_SECRET;
 const BS = process.env.PROD_BS;
