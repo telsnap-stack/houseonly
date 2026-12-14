@@ -48,6 +48,15 @@ nuevos).
   estaba (`stock-add`) y, con `--discogs`, reenvío al webhook para la cola de
   Discogs. Dry-run por defecto.
 
+## Número de factura en el libro de stock
+
+Las facturas de Inch By Inch se registran en el libro **con guion en lugar de
+barra**: `INVOICE-NNNN-AAAA` (la impresa `INVOICE-7562/2026` es
+`INVOICE-7562-2026`). `stock-csv` y `stock-add` rechazan la barra con un 400. El
+importer futuro tiene que usar este mismo formato: la clave del libro es
+factura + SKU, y con otro formato la misma factura sumaría dos veces.
+`inchbyinch-factura.mjs` valida el número antes de empezar, también en dry-run.
+
 ## Para cerrar la factura
 
 1. Merge + `npm run deploy` del worker.
