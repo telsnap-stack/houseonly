@@ -1154,6 +1154,7 @@ const MIRROR_ALLOWED_HOSTS = new Set([
   // se entera, y aunque entre, la ficha depende para siempre de ese host.
   'mcusercontent.com',   // Rubadub — Mailchimp sirve la funda bajo images/ o _compresseds/
   'triple-vision-assets.ams3.cdn.digitaloceanspaces.com',  // Triple Vision — su bucket
+  'couch.inchbyinch.eu',  // Inch By Inch — portada y snippets mp3 de cada ficha (adjuntos publicos de su catalogo)
   // gallery.mailchimp.com queda FUERA a proposito: ahi vive el logo de
   // cabecera de Rubadub, nunca una portada.
   // Add other distributor hosts here when needed:
