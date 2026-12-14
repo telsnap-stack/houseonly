@@ -24,10 +24,13 @@ nuevos).
 - 20 productos creados en **borrador** con `source:inchbyinch`: portada, prosa
   del distribuidor, precio (coste × 1,75, ceil − 0,01), coste por artículo, peso
   (500 g; 900 g el doble LTDBLBL025) y el stock de la factura.
-- Tags como los demás importers: `vinyl`, `source:inchbyinch`, `label:<sello>`
-  (con `tagSello`: "Ltd, W/Lbl" → `label:Ltd W/Lbl`), género de `genres.mjs` y
-  año de edición. SOS004 se deja en `genre:house` a mano: "Breaks" lo resolvía a
-  `genre:drumandbass` y lo sacaba de la rejilla de house.
+- Tags: `vinyl`, `source:inchbyinch`, `label:<sello>` (con `tagSello`:
+  "Ltd, W/Lbl" → `label:Ltd W/Lbl`) y año de edición.
+- **Género = el de la web de Inch By Inch, por disco** (decisión de Eduardo,
+  14-12): su género principal (`genre`) da el tag `genre:` y los otros dos
+  (`genre2`, `genre3`) van como tags planos tal cual. NO se pasa la terna por
+  la prioridad de `genres.mjs`: esa convertía "House/Deep House" en
+  `genre:deephouse` y "House/Breaks" en `genre:drumandbass`.
 - ROOT011 ya estaba en la tienda (W&S, 2 uds): no se duplicó; su llegada (+2)
   va por `stock-add`.
 
