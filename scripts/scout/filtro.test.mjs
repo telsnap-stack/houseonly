@@ -1,7 +1,7 @@
 // node --test scripts/scout/filtro.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { huella, compara, funcionesDe, normForm, normRuta, normDataAttr, sinCargar } from './filtro.mjs';
+import { huella, compara, funcionesDe, normForm, normRuta, normDataAttr, sinCargar, selectoresDe, comparaSelectores } from './filtro.mjs';
 
 const pag = (o = {}) => ({ url: 'https://x.test/', forms: [], scripts: [], iframes: [], aria: [], data: [], rutas: [], funciones: [], ...o });
 const v2 = (paginas, vistos, capturas = 1) => ({ version: 2, capturas, paginas, vistos });
@@ -109,4 +109,35 @@ test('pagina sin cargar: rejilla vacia o sin enlaces no vale como captura', () =
   assert.match(sinCargar({ faltan: [], vacia: true }), /vacia/);
   assert.match(sinCargar({ faltan: ['.ho-rejilla a'], vacia: false }), /falta \.ho-rejilla a/);
   assert.equal(sinCargar({ faltan: [], vacia: false }), null);
+});
+
+const ops = (...ts) => ({ opciones: ts.map(t => ({ t, v: t })) });
+test('selector de pais y moneda: los de verdad del 16-dic', () => {
+  // Deejay: 253 paises, los de la UE marcados
+  assert.deepEqual(selectoresDe({ selects: [ops('Deutschland (EU)', 'Österreich (EU)', 'Switzerland', 'Spain (EU)', 'France (EU)', 'Japan')] }), ['país: desplegable con los de la UE marcados']);
+  // HHV: dos botones
+  assert.deepEqual(selectoresDe({ botones: ['Change Country', 'Currency', 'Shipping to'] }), ['moneda: botón', 'país: botón']);
+  // Juno: botones de moneda; la detectada no cambia la huella
+  assert.deepEqual(selectoresDe({ botones: ['EUR', 'GBP', 'USD', 'My Currency: EUR'] }), ['moneda: botones EUR/GBP/USD']);
+  assert.deepEqual(selectoresDe({ botones: ['USD', 'EUR', 'GBP', 'My Currency: USD'] }), ['moneda: botones EUR/GBP/USD']);
+  // Rubadub: "GBP £"
+  assert.deepEqual(selectoresDe({ selects: [{ opciones: [{ t: 'GBP £', v: 'GBP' }, { t: 'USD $', v: 'USD' }] }] }), ['moneda: desplegable GBP/USD']);
+});
+
+test('selector de pais y moneda: ni generos, ni precios, ni titulos', () => {
+  assert.deepEqual(selectoresDe({ selects: [ops('House', 'Techno', 'Disco')], botones: ['01 Country Garden', 'EUR 12.99', 'EUR', 'Country', 'Shop all'].filter(t => t !== 'Country') }), []);
+});
+
+test('selector: un pais mas no es cambio; quitarlo si, aunque la tienda no sea nuestra', () => {
+  const p = selectores => ({ url: 'https://x.test/', selectores });
+  const v = { paginas: { home: p(['país: botón']), product: p(['país: botón']) } };
+  assert.equal(comparaSelectores(v, { paginas: { home: p(['país: botón']) } }).cambia, false);
+  // En una sola pagina falta: sigue estando en la tienda
+  assert.equal(comparaSelectores(v, { paginas: { home: p([]), product: p(['país: botón']) } }).cambia, false);
+  assert.deepEqual(comparaSelectores(v, { paginas: { home: p([]), product: p([]) } }), { antes: ['país: botón'], ahora: [], cambia: true });
+  // Huella anterior sin el dato: punto de partida, no un cambio
+  assert.deepEqual(comparaSelectores({ paginas: { home: { url: 'u' } } }, { paginas: { home: p(['país: botón']) } }), { antes: null, ahora: ['país: botón'], cambia: false });
+  // Nada visto esta semana, o solo el carrito (Boomkat con reto en la portada)
+  assert.deepEqual(comparaSelectores(v, { paginas: { cart: p([]) } }), { antes: null, ahora: null, cambia: false });
+  assert.deepEqual(comparaSelectores(v, { paginas: {} }), { antes: null, ahora: null, cambia: false });
 });

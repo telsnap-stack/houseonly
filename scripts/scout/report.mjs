@@ -269,8 +269,24 @@ for (const pagina of PRIORIDAD) {
   perdidas.push(`- ${NOMBRE_PAGINA[pagina]}: ${xs.map(c => `${NOMBRE_TIPO[c.tipo]} \`${c.valor}\`${c.sinValidar ? SIN_VALIDAR : ''}`).join(', ')}`);
 }
 
+// Selector de pais y moneda: hecho comprobable, sin juicio de Claude. La primera
+// captura que lo mira sale una vez, entera, como punto de partida.
+const lista = xs => (xs.length ? xs.join(' + ') : 'ninguno');
+const conCambio = d.tiendas.filter(t => t.selectores?.cambia);
+const partida = d.tiendas.filter(t => t.selectores && !t.selectores.antes && t.selectores.ahora);
+
 const rotas = d.tiendas.filter(t => t.errores.length);
 const pie = [];
+if (conCambio.length) {
+  pie.push('', '**Selector de país y moneda: cambios**');
+  for (const t of conCambio) pie.push(`- **${t.name}**: antes ${lista(t.selectores.antes)} → ahora ${lista(t.selectores.ahora)}`);
+}
+if (partida.length) {
+  const sin = partida.filter(t => !t.selectores.ahora.length).map(t => t.name);
+  pie.push('', '**Selector de país y moneda: punto de partida**');
+  for (const t of partida.filter(t => t.selectores.ahora.length)) pie.push(`- ${t.name}: ${lista(t.selectores.ahora)}`);
+  if (sin.length) pie.push(`- Sin selector a la vista: ${sin.join(', ')}`);
+}
 if (perdidas.length) pie.push('', '**Desaparecido de houseonly.store** desde la captura anterior:', ...perdidas);
 if (rotas.length) {
   pie.push('', `No se dejaron ver: ${rotas.map(t => `${t.name} (${t.errores.map(e => e.split(' — ')[0]).join('; ')})`).join(' · ')}.`);
@@ -282,7 +298,7 @@ if (sinJuicio) pie.push('', `Sin juicio: \`claude -p\` falló; van los cambios e
 if (yaTenemos.length) L.push(...yaTenemos);
 const titulo = L.length
   ? `Vigía de tiendas · ${d.fecha}`
-  : `Vigía de tiendas · ${d.fecha} — semana sin funciones nuevas${perdidas.length ? ', pero algo desapareció de houseonly.store' : ''}.`;
+  : `Vigía de tiendas · ${d.fecha} — semana sin funciones nuevas${perdidas.length ? ', pero algo desapareció de houseonly.store' : conCambio.length ? `, pero cambia el selector de país o moneda de ${conCambio.map(t => t.name).join(', ')}` : ''}.`;
 const md = [`# ${titulo}`, ...(L.length ? ['', ...L] : []), ...pie].join('\n') + '\n';
 
 // diff-2026-10-19.json → 2026-10-19.md (y diff-…-prueba.json → …-prueba.md).
@@ -293,7 +309,7 @@ const conFunciones = [...new Set(L.filter(l => l.startsWith('- **')).flatMap(l =
 d.informe = {
   asunto: conFunciones.length
     ? `Vigía de tiendas · ${conFunciones.slice(0, 3).join(', ')}${conFunciones.length > 3 ? ` y ${conFunciones.length - 3} más` : ''} — ${d.fecha}`
-    : `Vigía de tiendas · ${perdidas.length ? 'algo desapareció de houseonly.store' : 'semana sin funciones nuevas'} — ${d.fecha}`,
+    : `Vigía de tiendas · ${perdidas.length ? 'algo desapareció de houseonly.store' : conCambio.length ? `cambia el selector de país o moneda de ${conCambio.map(t => t.name).join(', ')}` : 'semana sin funciones nuevas'} — ${d.fecha}`,
   adjuntos: adjuntos.slice(0, 4),
   coste,
 };

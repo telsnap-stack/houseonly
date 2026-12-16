@@ -36,11 +36,12 @@
 - **Checkout de Shopify** — se abre en una pestaña nueva. Con sesión iniciada, el carrito lleva la identidad del cliente (datos y tarjetas guardadas); si no, va como invitado. Huella: `?action=create-checkout`, `checkoutUrl` de Shopify · Fuente: src/App.jsx:427, houseonly-worker/houseonly-worker/src/index.ts:2740
 - **Pre-order pagado** — "+ Pre-order" cobra ahora (con oversell) y envía cuando llega el disco. Huella: botón "+ Pre-order" · Fuente: src/App.jsx:1941
 - **Request / backorder (agotado reciente)** — si un disco de este año o del anterior está agotado, el cliente pide copia con email, nombre, dirección y nota. Se crea un draft order sin cobro y se factura cuando se confirma la reposición. Huella: botón "Request", `?action=backorder-request` · Fuente: src/App.jsx:2058, src/App.jsx:887, houseonly-worker/houseonly-worker/src/index.ts:1360
+- **Selector "Ship to"** — país de envío en el pie y en el carrito; el detectado es el valor por defecto. UE: precios con IVA; fuera: sin IVA. Huella: `select[aria-label="Ship to country"]` · Fuente: src/App.jsx (`ShipTo`), src/pais.mjs
 - **Códigos de descuento** — lo tenemos: activos en el checkout de Shopify (DIRECT10 en uso); no hay campo en el carrito propio, el código se mete en el checkout. Verificado en Shopify el 2026-10-19.
 - **Tarjeta regalo** — lo tenemos, en curso: producto "House Only Gift Card" (25/50/100 €) creado en borrador; falta publicarlo y enlazarlo en la web.
 
 ## Pagos y envío
-- **Métodos de pago anunciados** — "CARD · PAYPAL · CRYPTO" bajo el botón del carrito; en el checkout de Shopify, además, Apple Pay, Google Pay y Shop Pay. Huella: texto "CARD · PAYPAL · CRYPTO" · Fuente: src/App.jsx:2472
+- **Métodos de pago anunciados** — "CARD · PAYPAL · APPLE PAY" bajo el botón del carrito; en el checkout de Shopify, además, Apple Pay, Google Pay y Shop Pay. Huella: texto "CARD · PAYPAL · APPLE PAY" · Fuente: src/App.jsx:2472
 - **Apple Pay / Google Pay / Shop Pay** — lo tenemos: activos en el checkout de Shopify. Verificado en Shopify el 2026-10-19.
 - **Envío mundial desde Madrid con Correos** — con seguimiento y número por email; se prepara en 1–3 días laborables. España desde 7 € (3–7 días), Europa desde 16 €, Norteamérica desde 22 €; el precio va por peso. Huella: `/shipping/` · Fuente: src/policies.mjs:9 (texto de Shopify, `?action=shop-policies`)
 - **Aduanas fuera de la UE** — aranceles e impuestos a cargo del comprador al recibir (no hay DDP). Huella: `/shipping/` · Fuente: src/policies.mjs:9
@@ -82,7 +83,7 @@
 - Pago aplazado (Klarna, Afterpay, Scalapay): 0 en el código; el checkout de Shopify, sin verificar.
 - Chat en vivo o widget de soporte (Intercom, Crisp, Tawk, Zendesk): 0.
 - Aviso "notify me when back in stock" de un producto: no existe (ver Request/backorder y Follow).
-- Selector de idioma o moneda: solo inglés y EUR (`hreflang`, `i18n`, `currency switcher`: 0).
+- Selector de idioma o moneda: solo inglés y EUR (`hreflang`, `i18n`, `currency switcher`: 0). El de país de envío sí lo tenemos.
 - "Recently viewed" y "related products" en la ficha: 0.
 - Botones de compartir en redes / `navigator.share`: 0.
 - Gift wrap, programa de fidelidad o puntos, suscripción o club de discos: 0.
