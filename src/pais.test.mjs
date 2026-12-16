@@ -114,13 +114,16 @@ test('selector: la nota dice si el precio lleva IVA', () => {
 
 test('JSON-LD: el precio de la ficha montada es el que ve el visitante', () => {
   const ld = JSON.stringify({ '@type': 'Product', sku: 'X', offers: { '@type': 'Offer', price: '16.99', priceCurrency: 'EUR' } });
-  const nuevo = JSON.parse(jsonLdConPrecio(ld, 13.99));
+  const nuevo = JSON.parse(jsonLdConPrecio(ld, 13.99, 'X'));
   assert.equal(nuevo.offers.price, '13.99');
   assert.equal(nuevo.offers.priceCurrency, 'EUR');
   assert.equal(nuevo.sku, 'X');
   // Mismo precio, otro tipo o precio invalido: no se toca.
-  assert.equal(jsonLdConPrecio(ld, '16.99'), null);
+  assert.equal(jsonLdConPrecio(ld, '16.99', 'X'), null);
   assert.equal(jsonLdConPrecio(JSON.stringify({ '@type': 'Organization' }), 13.99), null);
-  assert.equal(jsonLdConPrecio(ld, 0), null);
+  assert.equal(jsonLdConPrecio(ld, 0, 'X'), null);
   assert.equal(jsonLdConPrecio('no es json', 13.99), null);
+  // El JSON-LD es de otro disco (se paso de ficha sin recargar).
+  assert.equal(jsonLdConPrecio(ld, 13.99, 'Y'), null);
+  assert.equal(jsonLdConPrecio(ld, 13.99), null);
 });
