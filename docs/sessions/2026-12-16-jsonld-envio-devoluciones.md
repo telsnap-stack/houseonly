@@ -63,5 +63,6 @@ Siguiente revisión posible: 23-12.
 - El carrito decía "CARD · PAYPAL · CRYPTO" y el checkout no acepta cripto
   (tarjeta, Apple Pay, PayPal, Bizum, Klarna). Corregido en este PR.
 
-Sin arreglar:
-- El checkout dice "Ships next business day" y /shipping "1–3 business days".
+- El checkout decía "Ships next business day" y /shipping "1–3 business days".
+  En Shopify (Settings → Shipping and delivery → Delivery estimates) el
+  Fulfillment time pasó de "Next business day" a Custom, 3 business days.
