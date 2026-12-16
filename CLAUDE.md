@@ -114,4 +114,4 @@ páginas Y APIs). Receta que funciona (detalle: sesión 2026-07-23):
 
 ## Bitácora (jornadas)
 
-Ver `docs/sessions/`. Última: `docs/sessions/2026-12-16-vigia-falsa-alarma.md`.
+Ver `docs/sessions/`. Última: `docs/sessions/2026-12-16-feed-ficha-propia.md`.

@@ -2,11 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  slugify, makeSlug, artistaDeVendor, encabezadoFicha, h1Ficha, tituloFicha, metaDeTags, gtinDe,
+  slugify, makeSlug, repartoDeFichas, artistaDeVendor, encabezadoFicha, h1Ficha, tituloFicha, metaDeTags, gtinDe,
   textoFicha, relacionadas, consultasRelacionadas, bloqueFichaHtml,
 } from '../houseonly-worker/houseonly-worker/src/lib/ficha-seo.mjs';
 import { makeReleaseSlug } from '../houseonly-worker/houseonly-worker/src/lib/slug.ts';
-import { productosDelCatalogo, renderProductHtml, renderSitemap, conPiePoliticas, renderHomeHtml } from '../scripts/prerender.mjs';
+import { productosDelCatalogo, renderProductHtml, renderSitemap, conPiePoliticas, renderHomeHtml, renderFichas } from '../scripts/prerender.mjs';
 
 // Lo que devuelve la Storefront API (FAR04 tal cual estaba el 2026-11-08).
 const nodo = (o = {}) => ({
@@ -236,4 +236,14 @@ test('sitemap: una URL por slug aunque dos discos lo compartan', () => {
   assert.equal(productos.length, 2);
   const xml = renderSitemap(productos);
   assert.equal((xml.match(/\/products\/fresh-and-low-wind-on-water\//g) || []).length, 1);
+});
+
+test('slug repetido: la pagina es del id mas alto y se avisa de los demas', () => {
+  const p = (id, handle, slug) => ({ id: `gid://shopify/Product/${id}`, handle, slug });
+  // 9 < 10: se comparan como numeros, no como texto
+  const r = repartoDeFichas([p(10, 'tlm035', 'best-of'), p(9, 'tlm025', 'best-of'), p(1, 'otro', 'otro')]);
+  assert.equal(r.fichas.get('best-of').handle, 'tlm035');
+  assert.deepEqual(r.repetidas.map(x => [x.slug, x.ficha.handle, x.sinFicha.map(y => y.handle)]), [['best-of', 'tlm035', ['tlm025']]]);
+  const j = JSON.parse(renderFichas(r, 't'));
+  assert.deepEqual(j, { generado: 't', fichas: { 'best-of': 'tlm035', otro: 'otro' }, repetidas: [{ slug: 'best-of', ficha: 'tlm035', sinFicha: ['tlm025'] }] });
 });
