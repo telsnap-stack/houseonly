@@ -26,11 +26,20 @@ Feed regenerado: 1.430 discos, 0 con precio distinto al de su ficha.
 - Checkout con HOUSEWAX040, sin pagar: envío a ES 16,99 € (IVA incluido), envío
   a US 16,00 $.
 
-Dos flecos, sin tocar:
+Dos flecos, corregidos en la rama `claude/checkout-con-pais`:
 
-- El carrito de fuera de la UE nace sin país. Desde una IP española con "Ship
-  to: United States", el checkout abre en Croacia a 16,99 € hasta que se elige
-  el país. Desde una IP de EE. UU. no se ha podido probar.
-- Al pasar de una ficha a otra sin recargar, desde fuera de la UE, el JSON-LD
-  conserva el SKU de la primera con el precio de la segunda. Un rastreador que
-  abre cada URL no lo ve.
+- El carrito de fuera de la UE nacía sin país y Shopify lo deducía de la IP:
+  desde España con "Ship to: United States" abría en Croacia a 16,99 €. Ahora
+  lleva siempre el país del selector, también con sesión (`lib/carrito.mjs`).
+  Nunca se manda `ZZ` ("Other country"): Shopify abre ese checkout con "Out of
+  stock". Si un país no se admite, el carrito se crea sin él.
+- Al pasar de una ficha a otra sin recargar, el JSON-LD mezclaba el SKU de la
+  primera con el precio de la segunda. Ahora solo cambia si es el del disco
+  abierto.
+
+En staging, HOUSEWAX040: ES 16,99 EUR, US 16,00 USD, GB 12,00 GBP, MX 16,00 USD.
+"Other country" abre en el país que Shopify deduce de la IP. Con sesión
+iniciada no se ha probado con una cuenta real.
+
+La tienda sigue en euros fuera de la UE (13,99 €) y el checkout cobra en la
+moneda del mercado.
