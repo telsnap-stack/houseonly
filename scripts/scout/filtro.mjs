@@ -157,6 +157,62 @@ export function sinCargar(visto) {
 
 const rutaDe = url => { try { return new URL(url).pathname; } catch { return ''; } };
 
+// ── SELECTOR DE PAIS Y MONEDA ───────────────────────────────────────
+/**
+ * Como deja elegir pais de envio y moneda cada tienda (Eduardo, 2026-12-16: la
+ * nuestra copia el "Ship to" de las grandes y quiere saber si alguna lo cambia).
+ * Sale una frase por control, sin contar paises ni guardar textos: un pais mas
+ * en la lista, o que el boton diga "EUR" porque se mira desde España, no es un
+ * cambio. Las monedas si se listan: que una tienda añada USD dice algo.
+ *
+ * Va aparte de TIPOS: no lo juzga Claude, y se informa tambien cuando cambia o
+ * desaparece en las tiendas ajenas.
+ */
+const MONEDAS = new Set(['EUR', 'GBP', 'USD', 'CHF', 'JPY', 'CAD', 'AUD', 'NZD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'MXN', 'KRW']);
+const PAISES = new Set(['germany', 'deutschland', 'france', 'frankreich', 'spain', 'spanien', 'italy', 'italien', 'austria', 'österreich',
+  'belgium', 'belgien', 'netherlands', 'niederlande', 'portugal', 'poland', 'polen', 'switzerland', 'schweiz', 'japan', 'canada', 'kanada',
+  'australia', 'australien', 'united states', 'united kingdom', 'norway', 'norwegen', 'sweden', 'schweden', 'denmark', 'dänemark']);
+const BOTON_PAIS = /^((change|select|choose) )?(country|region|country\/region|delivery country|shipping country)$|^(ship(ping)?|deliver(y|ing)?|shop(ping)?) (to|for)\b|^(versand nach|lieferland|land (wählen|ändern))/i;
+const BOTON_MONEDA = /^((change|select|choose|my) )?(currency|währung)\b/i;
+
+const plano = s => String(s || '').replace(/\s+/g, ' ').trim();
+const codigoMoneda = t => { const c = plano(t).replace(/[€$£¥()\s-]/g, '').toUpperCase(); return MONEDAS.has(c) ? c : null; };
+
+/** @param crudo { selects: [{ opciones: [{ t, v }] }], botones: [string] } */
+export function selectoresDe({ selects, botones: textos } = {}) {
+  const out = new Set();
+  for (const { opciones = [] } of selects || []) {
+    const paises = opciones.filter(o => PAISES.has(plano(o.t).replace(/\s*\(.*\)$/, '').toLowerCase()));
+    if (paises.length >= 5) {
+      out.add(`país: desplegable${paises.some(o => /\((EU|UE)\)/.test(o.t)) ? ' con los de la UE marcados' : ''}`);
+      continue;
+    }
+    const monedas = new Set(opciones.map(o => codigoMoneda(o.v) || codigoMoneda(o.t)).filter(Boolean));
+    if (monedas.size >= 2) out.add(`moneda: desplegable ${[...monedas].sort().join('/')}`);
+  }
+  const ts = [...new Set((textos || []).map(plano))];
+  if (ts.some(t => BOTON_PAIS.test(t))) out.add('país: botón');
+  const codigos = new Set(ts.map(codigoMoneda).filter(Boolean));
+  if (codigos.size >= 2) out.add(`moneda: botones ${[...codigos].sort().join('/')}`);
+  else if (ts.some(t => BOTON_MONEDA.test(t))) out.add('moneda: botón');
+  return [...out].sort();
+}
+
+/**
+ * El selector esta en la cabecera o el pie de todas las paginas: se compara la
+ * tienda entera, con las paginas vistas en las dos capturas. Sin portada no se
+ * dice nada: un carrito suelto no prueba que no haya selector. `antes: null` =
+ * la captura anterior no lo miraba, y lo de hoy es el punto de partida.
+ */
+export function comparaSelectores(viejo, nuevo) {
+  const junta = (ps, ns) => [...new Set(ns.flatMap(n => ps[n].selectores))].sort();
+  const ahoraTodas = Object.keys(nuevo.paginas).filter(n => nuevo.paginas[n].selectores);
+  const comunes = ahoraTodas.filter(n => viejo?.paginas?.[n]?.selectores);
+  if (!comunes.includes('home')) return { antes: null, ahora: ahoraTodas.includes('home') ? junta(nuevo.paginas, ahoraTodas) : null, cambia: false };
+  const antes = junta(viejo.paginas, comunes), ahora = junta(nuevo.paginas, comunes);
+  return { antes, ahora, cambia: antes.join('|') !== ahora.join('|') };
+}
+
 /** Lo crudo de la pagina → huella guardable. Sin un solo texto de catalogo. */
 export function huella(crudo) {
   const set = xs => [...new Set((xs || []).filter(Boolean))].sort();
@@ -169,6 +225,7 @@ export function huella(crudo) {
     data: set((crudo.data || []).map(normDataAttr)),
     rutas: set((crudo.rutas || []).map(normRuta)),
     funciones: funcionesDe(crudo.textos),
+    selectores: selectoresDe(crudo),
   };
 }
 
