@@ -28,6 +28,8 @@ interface Env {
   EU_PRICES_DRY?: string;
   // Deploy Hook de Pages (secreto): rebuild diario de la web. Sin definir = no se pide.
   PAGES_DEPLOY_HOOK?: string;
+  // '1' en staging: el tag `slug:catalogo` nunca se escribe (misma tienda que prod).
+  SLUG_TAGS_DRY?: string;
   // STOCK_LEDGER: registro de ?action=stock-add, compartido con staging.
   STOCK_LEDGER: KVNamespace;
   // ENTITIES: artistas y sellos canonicos. Diseño en docs/entities.md.
@@ -314,6 +316,7 @@ interface NLProduct {
   productId: string;   // gid://shopify/Product/...
   handle: string;
   sku: string;         // variant SKU (slug fallback, mirrors prerender makeSlug)
+  tags: string[];      // Shopify tags (`slug:catalogo` changes the slug)
   title: string;       // full Shopify title
   vendor: string;      // artist (Shopify vendor)
   label: string;       // parsed from label: tag
@@ -391,6 +394,7 @@ function nlMapNode(node: any): NLProduct | null {
     productId: node.id,
     handle: node.handle || '',
     sku: variant?.sku || '',
+    tags,
     title: node.title || '',
     vendor: node.vendor || '',
     label: nlLabelFromTags(tags),
@@ -572,7 +576,7 @@ function nlEsc(s: string): string {
 // se desincronizara.
 
 function nlProductUrl(p: NLProduct): string {
-  const slug = nlMakeSlug(p.vendor, p.title, p.sku);
+  const slug = nlMakeSlug(p.vendor, p.title, p.sku, p.tags);
   return slug ? `${NEWSLETTER_SITE}/products/${slug}/` : NEWSLETTER_SITE;
 }
 
@@ -957,6 +961,7 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { pideRebuild } from './lib/pages-rebuild';
+import { marcaSlugsRepetidos } from './lib/slug-repetidos';
 import { handleShopPolicies } from './lib/shop-policies';
 import { handleGenerosExtra, handleGenerosExtraRebuild, recalculaGenerosExtra } from './lib/generos-extra';
 import { handleWsZips } from './lib/ws-zips';
@@ -3373,11 +3378,14 @@ export default {
       // reciben su precio con IVA terminado en ,99 y el feed ya sale con el.
       // Si esa pasada falla, el feed se regenera igual (el error queda en
       // meta:eu_prices_last_run).
+      // Y las URL repetidas (lib/slug-repetidos.ts): el feed y los avisos ya
+      // enlazan a la ficha definitiva de cada disco.
+      const slugs = marcaSlugsRepetidos(env);
       const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
-      // Con los precios ya puestos, el HTML estatico se reconstruye con ellos.
-      ctx.waitUntil(precios.then(() => pideRebuild(env)));
+      // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
+      ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       ctx.waitUntil(
-        precios.then(() => rebuildGoogleFeed(env)).then(
+        Promise.all([precios, slugs]).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
           (err) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),
@@ -3396,7 +3404,7 @@ export default {
         ),
       );
       ctx.waitUntil(
-        runFollowAlerts(env, { workerUrl: FOLLOW_ALERTS_ORIGIN }).then(
+        slugs.then(() => runFollowAlerts(env, { workerUrl: FOLLOW_ALERTS_ORIGIN })).then(
           (summary) => env.ENTITIES.put('meta:follow_alerts_last_run',
             JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ...summary })),
           (err) => env.ENTITIES.put('meta:follow_alerts_last_run',

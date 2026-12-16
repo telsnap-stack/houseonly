@@ -45,12 +45,24 @@ export function artistaDeVendor(vendor) {
 }
 
 /**
- * artista-titulo; sin ninguno de los dos, el catalogo. Recibe el vendor tal
- * cual (o el artista ya limpio, que da lo mismo).
- * @param {string} artist @param {string} title @param {string} catalog @returns {string}
+ * El tag de Shopify que pide el catalogo al final del slug: lo lleva la segunda
+ * edicion de un disco cuyo artista-titulo ya tiene otra. Lo pone el worker
+ * (lib/slug-repetidos.ts) y no se quita: quitarlo cambia la URL del disco.
  */
-export function makeSlug(artist, title, catalog) {
-  const base = [artistaDeVendor(artist), title].filter(Boolean).join(' ');
+export const TAG_SLUG_CATALOGO = 'slug:catalogo';
+/** @param {string[]} [tags] @returns {boolean} */
+export const llevaCatalogoEnSlug = tags =>
+  (tags || []).some(t => String(t).trim().toLowerCase() === TAG_SLUG_CATALOGO);
+
+/**
+ * artista-titulo; sin ninguno de los dos, el catalogo. Con el tag
+ * `slug:catalogo`, artista-titulo-catalogo. Recibe el vendor tal cual (o el
+ * artista ya limpio, que da lo mismo).
+ * @param {string} artist @param {string} title @param {string} catalog
+ * @param {string[]} [tags] los tags de Shopify del disco @returns {string}
+ */
+export function makeSlug(artist, title, catalog, tags) {
+  const base = [artistaDeVendor(artist), title, llevaCatalogoEnSlug(tags) ? catalog : ''].filter(Boolean).join(' ');
   const s = slugify(base);
   if (s) return s;
   return slugify(catalog) || 'release';
@@ -58,9 +70,10 @@ export function makeSlug(artist, title, catalog) {
 
 /**
  * De los discos que comparten slug (mismo artista y titulo, otra edicion), el
- * que se queda la pagina: el de id de Shopify mas alto. Es el que ya ganaba
- * cuando el prerender escribia uno encima de otro en el orden de Shopify.
- * El prerender y el feed de Google usan esta misma regla.
+ * que se queda la pagina: el de id de Shopify mas bajo, el que llego primero,
+ * para que un disco nuevo no le quite la URL al que ya la tenia. Es solo hasta
+ * la pasada diaria, que le pone al otro el tag `slug:catalogo`.
+ * El prerender, el feed de Google y esa pasada usan esta misma regla.
  * @template {{ slug: string, id: string }} P
  * @param {P[]} productos
  * @returns {{ fichas: Map<string, P>, repetidas: { slug: string, ficha: P, sinFicha: P[] }[] }}
@@ -73,7 +86,7 @@ export function repartoDeFichas(productos) {
   const fichas = new Map();
   const repetidas = [];
   for (const [slug, ps] of grupos) {
-    const ficha = ps.reduce((a, b) => (num(b.id) >= num(a.id) ? b : a));
+    const ficha = ps.reduce((a, b) => (num(b.id) < num(a.id) ? b : a));
     fichas.set(slug, ficha);
     if (ps.length > 1) repetidas.push({ slug, ficha, sinFicha: ps.filter(p => p !== ficha) });
   }

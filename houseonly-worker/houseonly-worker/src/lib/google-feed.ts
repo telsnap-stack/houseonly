@@ -143,7 +143,7 @@ export function precioDelFeed(v: { price: string; contextualPricing?: { price?: 
  * (scripts/prerender.mjs), no el de la variante con stock.
  */
 const slugDe = (p: AdminProduct): string =>
-  makeReleaseSlug((p.vendor || '').trim(), (p.title || '').trim(), p.variants?.nodes?.[0]?.sku || '');
+  makeReleaseSlug((p.vendor || '').trim(), (p.title || '').trim(), p.variants?.nodes?.[0]?.sku || '', p.tags);
 
 /** Producto de la Admin API → item del feed, o el motivo por el que no entra. */
 export function productoAItem(p: AdminProduct): FeedItem | { skip: SkipReason } {

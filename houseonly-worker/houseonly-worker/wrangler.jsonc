@@ -144,6 +144,8 @@
         // Staging y prod comparten tienda: aqui los precios de la UE van siempre
         // en dry (cron diario, webhooks y &apply=1). Ver src/lib/eu-prices.ts.
         "EU_PRICES_DRY": "1",
+        // Idem con el tag slug:catalogo (src/lib/slug-repetidos.ts).
+        "SLUG_TAGS_DRY": "1",
         // De donde lee el feed de Google que discos tienen ficha (/fichas.json).
         "FICHAS_ORIGIN": "https://staging.houseonly.pages.dev"
       }
