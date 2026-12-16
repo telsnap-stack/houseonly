@@ -43,6 +43,16 @@ export const esRutaTarjeta = path => /^\/gift-card\/?$/.test(String(path || ''))
 export const importeDeVariante = v => String(v?.option || v?.title || '').trim() || `€${Number(v?.price || 0).toFixed(0)}`;
 
 /**
+ * Fuera del euro el precio va en la moneda del pais, pero Shopify guarda el
+ * saldo en euros: se dice aparte. null si se paga en euros o no es una tarjeta.
+ */
+export function saldoEnEuros(r, v) {
+  if (!r?.isGiftCard || !v?.currency || v.currency === 'EUR') return null;
+  const euros = Number(String(v.option || '').match(/€\s*(\d+(?:\.\d+)?)/)?.[1]);
+  return euros > 0 ? `Balance held in euros: €${euros.toFixed(2)}` : null;
+}
+
+/**
  * La portada de la ficha: en la tarjeta, la imagen del importe elegido (cada
  * variante tiene la suya en Shopify); si no la tiene, la del producto. Un disco
  * usa siempre la del producto.
