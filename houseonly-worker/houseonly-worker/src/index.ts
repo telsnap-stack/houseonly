@@ -28,6 +28,8 @@ interface Env {
   EU_PRICES_DRY?: string;
   // Deploy Hook de Pages (secreto): rebuild diario de la web. Sin definir = no se pide.
   PAGES_DEPLOY_HOOK?: string;
+  // '1' en staging: el tag `slug:catalogo` nunca se escribe (misma tienda que prod).
+  SLUG_TAGS_DRY?: string;
   // STOCK_LEDGER: registro de ?action=stock-add, compartido con staging.
   STOCK_LEDGER: KVNamespace;
   // ENTITIES: artistas y sellos canonicos. Diseño en docs/entities.md.
@@ -314,6 +316,7 @@ interface NLProduct {
   productId: string;   // gid://shopify/Product/...
   handle: string;
   sku: string;         // variant SKU (slug fallback, mirrors prerender makeSlug)
+  tags: string[];      // Shopify tags (`slug:catalogo` changes the slug)
   title: string;       // full Shopify title
   vendor: string;      // artist (Shopify vendor)
   label: string;       // parsed from label: tag
@@ -391,6 +394,7 @@ function nlMapNode(node: any): NLProduct | null {
     productId: node.id,
     handle: node.handle || '',
     sku: variant?.sku || '',
+    tags,
     title: node.title || '',
     vendor: node.vendor || '',
     label: nlLabelFromTags(tags),
@@ -572,7 +576,7 @@ function nlEsc(s: string): string {
 // se desincronizara.
 
 function nlProductUrl(p: NLProduct): string {
-  const slug = nlMakeSlug(p.vendor, p.title, p.sku);
+  const slug = nlMakeSlug(p.vendor, p.title, p.sku, p.tags);
   return slug ? `${NEWSLETTER_SITE}/products/${slug}/` : NEWSLETTER_SITE;
 }
 
@@ -957,6 +961,10 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { pideRebuild } from './lib/pages-rebuild';
+import { handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
+import { avisaPreciosDivisa } from './lib/precios-divisa-aviso';
+import { creaCarrito } from './lib/carrito.mjs';
+import { marcaSlugsRepetidos } from './lib/slug-repetidos';
 import { handleShopPolicies } from './lib/shop-policies';
 import { handleGenerosExtra, handleGenerosExtraRebuild, recalculaGenerosExtra } from './lib/generos-extra';
 import { handleWsZips } from './lib/ws-zips';
@@ -1553,6 +1561,11 @@ export default {
     // lo tienen bien. Sin `&apply=1` solo cuenta. lib/eu-prices.ts.
     if (action === 'eu-prices-sync' && request.method === 'POST') {
       return await handleEuPricesSync(env, bearerAdminValido(request, env), url.searchParams.get('apply') === '1');
+    }
+
+    // Lo mismo en USD y GBP, al ,99 (lib/precios-divisa.ts). Sin apply, calcula.
+    if (action === 'precios-divisa-sync' && request.method === 'POST') {
+      return await handlePreciosDivisaSync(env, bearerAdminValido(request, env), url.searchParams.get('apply') === '1');
     }
 
     // ── SETS DESTACADOS (fase 7B) ───────────────────────────
@@ -2911,7 +2924,7 @@ export default {
 
 
     // ── AUTHENTICATED CHECKOUT (CAAPI → Storefront cart) ───────────
-    // POST ?action=create-checkout  body: { session?, lines: [{merchandiseId, quantity}] }
+    // POST ?action=create-checkout  body: { session?, country?, lines: [{merchandiseId, quantity}] }
     // Creates a Storefront cart server-side. If the session resolves to a valid
     // CAAPI access token, that token is attached as buyerIdentity.customerAccessToken
     // so the buyer stays logged in through to checkout (per Shopify docs). The
@@ -2954,25 +2967,18 @@ export default {
 
       let checkoutUrl = '';
       try {
-        const r = await fetch(`https://${SHOPIFY_DOMAIN}/api/2024-04/graphql.json`, {
-          method: 'POST',
-          headers: sfHeaders,
-          body: JSON.stringify({
-            query: `mutation cartCreate($input: CartInput!) {
-              cartCreate(input: $input) {
-                cart { checkoutUrl }
-                userErrors { field message }
-              }
-            }`,
-            variables: { input },
-          }),
-        });
-        const d: any = await r.json().catch(() => ({}));
-        const errs = d?.data?.cartCreate?.userErrors;
-        if (errs?.length) {
-          return jsonRes({ error: errs.map((e: any) => e.message).join(', ') }, 400);
-        }
-        checkoutUrl = d?.data?.cartCreate?.cart?.checkoutUrl || '';
+        // Con el pais del selector "Ship to"; si Shopify no lo admite, sin el.
+        const carrito = await creaCarrito(async (query, variables) => {
+          const r = await fetch(`https://${SHOPIFY_DOMAIN}/api/2024-04/graphql.json`, {
+            method: 'POST',
+            headers: sfHeaders,
+            body: JSON.stringify({ query, variables }),
+          });
+          const d: any = await r.json().catch(() => ({}));
+          return d?.data;
+        }, input, body?.country);
+        if (carrito.error) return jsonRes({ error: carrito.error }, 400);
+        checkoutUrl = carrito.checkoutUrl;
       } catch (e: any) {
         return jsonRes({ error: 'cart-failed', detail: String(e?.message || e) }, 502);
       }
@@ -3373,11 +3379,18 @@ export default {
       // reciben su precio con IVA terminado en ,99 y el feed ya sale con el.
       // Si esa pasada falla, el feed se regenera igual (el error queda en
       // meta:eu_prices_last_run).
+      // Y las URL repetidas (lib/slug-repetidos.ts): el feed y los avisos ya
+      // enlazan a la ficha definitiva de cada disco.
+      const slugs = marcaSlugsRepetidos(env);
       const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
-      // Con los precios ya puestos, el HTML estatico se reconstruye con ellos.
-      ctx.waitUntil(precios.then(() => pideRebuild(env)));
+      // Precios fijos en USD y GBP con el cambio de hoy (lib/precios-divisa.ts).
+      // Despues de los de la UE, para no competir por el cupo de Shopify. El
+      // error queda en meta:precios_divisa_last_run.
+      ctx.waitUntil(precios.then(() => runPreciosDivisa(env, { apply: true })).catch(() => null));
+      // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
+      ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       ctx.waitUntil(
-        precios.then(() => rebuildGoogleFeed(env)).then(
+        Promise.all([precios, slugs]).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
           (err) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),
@@ -3396,7 +3409,7 @@ export default {
         ),
       );
       ctx.waitUntil(
-        runFollowAlerts(env, { workerUrl: FOLLOW_ALERTS_ORIGIN }).then(
+        slugs.then(() => runFollowAlerts(env, { workerUrl: FOLLOW_ALERTS_ORIGIN })).then(
           (summary) => env.ENTITIES.put('meta:follow_alerts_last_run',
             JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ...summary })),
           (err) => env.ENTITIES.put('meta:follow_alerts_last_run',
@@ -3410,6 +3423,9 @@ export default {
     // Ingesta de audio de los anuncios de RD/TV. Solo hace algo con
     // meta:listen_mode = live; el resultado queda en meta:listen_last_run.
     if (event.cron === LISTEN_CRON) {
+      // Correo si la pasada diaria de precios USD/GBP falla o no corre. Aqui y no en
+      // el cron diario, que es justo el que puede no correr.
+      ctx.waitUntil(avisaPreciosDivisa(env));
       // Tras la ingesta, una tanda de reintento de los ZIP grandes de antes del 10-11.
       ctx.waitUntil(runListenIngest(env).catch((err) => env.SYNC_STATE.put('meta:listen_last_run',
         JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })))

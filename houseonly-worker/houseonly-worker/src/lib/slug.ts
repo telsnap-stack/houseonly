@@ -11,4 +11,4 @@
  * (newsletter, feed y portal).
  */
 
-export { slugify as slugifyRelease, makeSlug as makeReleaseSlug } from './ficha-seo.mjs';
+export { slugify as slugifyRelease, makeSlug as makeReleaseSlug, repartoDeFichas, TAG_SLUG_CATALOGO, llevaCatalogoEnSlug } from './ficha-seo.mjs';

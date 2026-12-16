@@ -34,12 +34,22 @@
 //     enseña el precio segun el pais del visitante (src/pais.mjs); con el
 //     parametro ve el mismo precio que anuncia el feed.
 
+//   - Solo entran discos con FICHA PROPIA. Dos ediciones con el mismo artista y
+//     titulo comparten slug y solo una tiene pagina: el enlace de la otra abria
+//     un disco distinto, con otro precio (dic 2026: 9 items, 7 con precio malo).
+//     Manda /fichas.json, que escribe el prerender: lo que esta publicado de
+//     verdad. Asi tampoco entra un disco dado de alta despues del ultimo build,
+//     cuya URL aun sirve la portada. Si no se puede leer, se aplica la misma
+//     regla de reparto sobre el catalogo activo (repartoDeFichas).
+
 import { shopifyAdminGraphQL, type ShopifyAdminEnv } from './shopify-admin';
-import { makeReleaseSlug } from './slug';
+import { makeReleaseSlug, repartoDeFichas } from './slug';
 import { descripcionDeProducto } from './html-text.mjs';
 
 export interface GoogleFeedEnv extends ShopifyAdminEnv {
   SYNC_STATE: KVNamespace;
+  /** Origen de /fichas.json. Sin definir, la web de produccion. */
+  FICHAS_ORIGIN?: string;
 }
 
 export const GOOGLE_FEED_KEY = 'google:feed';
@@ -50,6 +60,7 @@ export const FEED_COUNTRY = 'ES';
 
 /** Lo que hace falta de cada producto de la Admin API. */
 export interface AdminProduct {
+  id?: string;
   handle: string;
   title: string;
   vendor: string;
@@ -79,7 +90,7 @@ export interface FeedItem {
   shipping_weight: string;
 }
 
-export type SkipReason = 'forthcoming' | 'sin_stock' | 'sin_sku' | 'sin_imagen' | 'no_activo';
+export type SkipReason = 'forthcoming' | 'sin_stock' | 'sin_sku' | 'sin_imagen' | 'no_activo' | 'sin_ficha';
 
 // ── reglas ─────────────────────────────────────────────────────────
 
@@ -127,6 +138,13 @@ export function precioDelFeed(v: { price: string; contextualPricing?: { price?: 
   return Number(v.price || 0);
 }
 
+/**
+ * El slug de la pagina prerenderizada: SKU de la PRIMERA variante
+ * (scripts/prerender.mjs), no el de la variante con stock.
+ */
+const slugDe = (p: AdminProduct): string =>
+  makeReleaseSlug((p.vendor || '').trim(), (p.title || '').trim(), p.variants?.nodes?.[0]?.sku || '', p.tags);
+
 /** Producto de la Admin API → item del feed, o el motivo por el que no entra. */
 export function productoAItem(p: AdminProduct): FeedItem | { skip: SkipReason } {
   if (p.status && p.status !== 'ACTIVE') return { skip: 'no_activo' };
@@ -145,9 +163,7 @@ export function productoAItem(p: AdminProduct): FeedItem | { skip: SkipReason } 
   const titulo = (p.title || '').trim();
   const title = recorta(artista ? `${artista} – ${titulo}` : titulo, 150);
   const texto = descripcionDeProducto(p.descriptionHtml || '').texto;
-  // El slug de la pagina prerenderizada: SKU de la PRIMERA variante
-  // (scripts/prerender.mjs), no el de la variante con stock.
-  const slug = makeReleaseSlug(vendor, titulo, variantes[0]?.sku || sku);
+  const slug = slugDe(p);
 
   return {
     id: sku,
@@ -220,7 +236,7 @@ const PRODUCTS_QUERY = `
     products(first: 50, after: $cursor, query: "status:active") {
       pageInfo { hasNextPage endCursor }
       nodes {
-        handle title vendor status tags descriptionHtml
+        id handle title vendor status tags descriptionHtml
         featuredMedia { preview { image { url } } }
         variants(first: 5) { nodes { sku barcode price inventoryQuantity contextualPricing(context: { country: ${FEED_COUNTRY} }) { price { amount currencyCode } } inventoryItem { measurement { weight { value unit } } } } }
       }
@@ -234,10 +250,32 @@ export interface FeedBuild {
   count: number;
   activos: number;
   saltados: Partial<Record<SkipReason, number>>;
+  /** Vendibles que se quedan fuera por no tener ficha propia (los 50 primeros). */
+  sin_ficha: { sku: string; slug: string; ficha_de: string | null }[];
+  /** De donde sale el reparto: /fichas.json de la web, o la regla si no se pudo leer. */
+  fichas: 'web' | 'regla';
+}
+
+/**
+ * slug → handle segun la web publicada; null si no se puede leer o no es fiable.
+ * Sin el fichero, Pages sirve la portada con un 200: por eso se exige JSON, y
+ * que cubra al menos la mitad de `minimo` (un reparto a medias vaciaria el feed).
+ */
+export async function leeFichas(env: GoogleFeedEnv, minimo: number): Promise<Map<string, string> | null> {
+  try {
+    const r = await fetch(`${env.FICHAS_ORIGIN || SITE}/fichas.json`, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) return null;
+    const d = await r.json() as { fichas?: Record<string, string> };
+    const fichas = new Map(Object.entries(d?.fichas || {}));
+    return fichas.size > 0 && fichas.size >= minimo / 2 ? fichas : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function buildGoogleFeed(env: GoogleFeedEnv): Promise<FeedBuild> {
-  const items: FeedItem[] = [];
+  const vendibles: { item: FeedItem; handle: string; slug: string }[] = [];
+  const catalogo: { slug: string; id: string; handle: string }[] = [];
   const saltados: Partial<Record<SkipReason, number>> = {};
   let activos = 0;
   let cursor: string | null = null;
@@ -249,15 +287,31 @@ export async function buildGoogleFeed(env: GoogleFeedEnv): Promise<FeedBuild> {
     const conn = r.data?.products;
     for (const p of conn?.nodes || []) {
       activos++;
+      const slug = slugDe(p);
+      catalogo.push({ slug, id: p.id || '', handle: p.handle });
       const it = productoAItem(p);
       if ('skip' in it) saltados[it.skip] = (saltados[it.skip] || 0) + 1;
-      else items.push(it);
+      else vendibles.push({ item: it, handle: p.handle, slug });
     }
     if (!conn?.pageInfo?.hasNextPage) break;
     cursor = conn.pageInfo.endCursor;
   }
+
+  const web = await leeFichas(env, activos);
+  const fichas = web || new Map([...repartoDeFichas(catalogo).fichas].map(([slug, p]) => [slug, p.handle]));
+  const items: FeedItem[] = [];
+  const sinFicha: FeedBuild['sin_ficha'] = [];
+  for (const v of vendibles) {
+    if (fichas.get(v.slug) === v.handle) items.push(v.item);
+    else sinFicha.push({ sku: v.item.id, slug: v.slug, ficha_de: fichas.get(v.slug) ?? null });
+  }
+  if (sinFicha.length) saltados.sin_ficha = sinFicha.length;
+
   const builtAt = new Date().toISOString();
-  return { xml: renderFeedXml(items, builtAt), builtAt, count: items.length, activos, saltados };
+  return {
+    xml: renderFeedXml(items, builtAt), builtAt, count: items.length, activos, saltados,
+    sin_ficha: sinFicha.slice(0, 50), fichas: web ? 'web' : 'regla',
+  };
 }
 
 /** Genera y guarda en KV. Devuelve el resumen (sin el XML). */

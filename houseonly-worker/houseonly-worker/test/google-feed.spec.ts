@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import * as shopifyAdmin from "../src/lib/shopify-admin";
 import {
 	gtinValido,
@@ -7,6 +7,8 @@ import {
 	productoAItem,
 	precioDelFeed,
 	renderFeedXml,
+	buildGoogleFeed,
+	leeFichas,
 	handleGoogleFeed,
 	handleGoogleFeedRebuild,
 	GOOGLE_FEED_KEY,
@@ -202,16 +204,20 @@ describe("XML", () => {
 
 describe("handlers", () => {
 	const gql = vi.mocked(shopifyAdmin.shopifyAdminGraphQL);
+	// Sin /fichas.json Pages contesta la portada con un 200: manda la regla.
+	const web = (body: string) => vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(body));
+	afterEach(() => vi.restoreAllMocks());
 	beforeEach(async () => {
+		web("<!doctype html>");
 		await env.SYNC_STATE.delete(GOOGLE_FEED_KEY);
 		gql.mockReset();
 		// Dos paginas: la primera con un disco vendible y un forthcoming; la
 		// segunda con uno sin stock y otro con barcode.
 		gql.mockResolvedValueOnce({ data: { products: { pageInfo: { hasNextPage: true, endCursor: "c1" }, nodes: [
-			producto(), producto({ handle: "pre1", tags: ["forthcoming"] }),
+			producto(), producto({ handle: "pre1", title: "Pre", tags: ["forthcoming"] }),
 		] } } });
 		gql.mockResolvedValueOnce({ data: { products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: [
-			producto({ handle: "req1" }, { sku: "REQ1", inventoryQuantity: 0 }),
+			producto({ handle: "req1", title: "Req" }, { sku: "REQ1", inventoryQuantity: 0 }),
 			producto({ handle: "ean", title: "Otro" }, { sku: "EAN1", barcode: "4006381333931" }),
 		] } } });
 	});
@@ -240,5 +246,53 @@ describe("handlers", () => {
 		expect(d).toMatchObject({ ok: true, count: 2, activos: 4, saltados: { forthcoming: 1, sin_stock: 1 } });
 		const { metadata } = await env.SYNC_STATE.getWithMetadata<any>(GOOGLE_FEED_KEY);
 		expect(metadata.count).toBe(2);
+	});
+
+	// EB004T / EB004: mismo artista y titulo, dos ediciones, una sola pagina.
+	const pagina = (...nodes: AdminProduct[]) => {
+		gql.mockReset();
+		gql.mockResolvedValueOnce({ data: { products: { pageInfo: { hasNextPage: false, endCursor: null }, nodes } } });
+	};
+	const vieja = producto({ id: "gid://shopify/Product/99", handle: "eb004t", title: "7th Heaven" }, { sku: "EB004T" });
+	const nueva = producto({ id: "gid://shopify/Product/100", handle: "eb004", title: "7th Heaven" }, { sku: "EB004" });
+	const slug = "taron-trekka-7th-heaven";
+
+	it("slug repetido sin /fichas.json: entra solo el de id mas bajo, en cualquier orden", async () => {
+		for (const orden of [[vieja, nueva], [nueva, vieja]]) {
+			pagina(...orden);
+			const b = await buildGoogleFeed(env as any);
+			expect(b).toMatchObject({ count: 1, fichas: "regla", saltados: { sin_ficha: 1 }, sin_ficha: [{ sku: "EB004", slug, ficha_de: "eb004t" }] });
+			expect(b.xml).toContain("<g:id>EB004T</g:id>");
+			expect(b.xml).not.toContain("<g:id>EB004</g:id>");
+		}
+	});
+
+	it("la pagina es de un disco agotado: la otra edicion tampoco entra (ECHOSPACE 15-RE)", async () => {
+		pagina(nueva, producto({ id: "gid://shopify/Product/99", handle: "eb004t", title: "7th Heaven" }, { sku: "EB004T", inventoryQuantity: 0 }));
+		expect(await buildGoogleFeed(env as any)).toMatchObject({ count: 0, saltados: { sin_ficha: 1, sin_stock: 1 } });
+	});
+
+	it("con el tag slug:catalogo entran los dos, cada uno con su enlace", async () => {
+		pagina({ ...vieja, tags: [...vieja.tags, "slug:catalogo"] }, nueva);
+		const b = await buildGoogleFeed(env as any);
+		expect(b).toMatchObject({ count: 2, sin_ficha: [] });
+		expect(b.xml).toContain(`/products/${slug}-eb004t/?country=ES`);
+		expect(b.xml).toContain(`/products/${slug}/?country=ES`);
+	});
+
+	it("con /fichas.json manda la web: fuera tambien lo que aun no tiene pagina", async () => {
+		web(JSON.stringify({ fichas: { [slug]: "eb004t", otra: "x" } }));
+		pagina(vieja, nueva, producto({ id: "gid://shopify/Product/101", handle: "nuevo", title: "Recien Llegado" }, { sku: "NUEVO1" }));
+		const b = await buildGoogleFeed(env as any);
+		expect(b).toMatchObject({ count: 1, fichas: "web", saltados: { sin_ficha: 2 } });
+		expect(b.xml).toContain("<g:id>EB004T</g:id>");
+		expect(b.sin_ficha).toContainEqual({ sku: "NUEVO1", slug: "taron-trekka-recien-llegado", ficha_de: null });
+	});
+
+	it("leeFichas: portada, vacio, reparto a medias o red caida -> null", async () => {
+		expect(await leeFichas(env as any, 2)).toBeNull();
+		web(JSON.stringify({ fichas: {} })); expect(await leeFichas(env as any, 0)).toBeNull();
+		web(JSON.stringify({ fichas: { a: "a" } })); expect(await leeFichas(env as any, 1900)).toBeNull();
+		vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("red")); expect(await leeFichas(env as any, 1)).toBeNull();
 	});
 });

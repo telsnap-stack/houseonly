@@ -18,12 +18,15 @@ import { parseDistributorEmail, parseDbhEmail, parseSubwaxEmail, rdHtmlToText, r
 import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly-worker/src/lib/order-signals.mjs";
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
-import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO, paisGuardado, guardaPais, opcionesDePais, urlSinPais, notaDelSelector, jsonLdConPrecio } from "./pais.mjs";
+import { paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO, paisGuardado, guardaPais, opcionesDePais, urlSinPais, notaDelSelector, jsonLdConPrecio, paisesDeShopify, guardaPaises, resuelvePais, seVendeEn, CONSULTA_PAISES, nombreDePais } from "./pais.mjs";
+import { formatoPrecio } from "./precio.mjs";
+import { lineaDeVariante, guardaCarrito, sacaCarrito } from "./carrito.mjs";
+import { creaCarrito } from "../houseonly-worker/houseonly-worker/src/lib/carrito.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
 import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
 import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
 import { filasBloqueadas, bloqueoListen, esCsvDePruebas, resumenCarga, filasSinGenero } from "./preorder-listen.mjs";
-import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, portadaDe } from "./giftcard.mjs";
+import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, saldoEnEuros, portadaDe } from "./giftcard.mjs";
 import { GENRES, generosDeSeccion, pildorasDeSeccion, genreTag, generoDeTags, resolveGenre, clasificaValor, tagGeneroLibre } from "../houseonly-worker/houseonly-worker/src/lib/genres.mjs";
 
 const S = {
@@ -40,48 +43,73 @@ const SHOPIFY = {
 
 // Pais del visitante (src/pais.mjs): `?country=XX` de la URL, si no el que
 // eligio en el selector "Ship to", si no el trace de Cloudflare, y si nada
-// responde España. Se resuelve UNA vez por visita y todas
-// las consultas de la Storefront API lo esperan: a un visitante de la UE Shopify
-// le da el precio de su mercado (IVA incluido); al resto, el precio base.
+// responde España. Se resuelve UNA vez por visita y todas las consultas de la
+// Storefront API lo esperan: Shopify da el importe y la moneda de ese pais.
 let paisPromesa = null;
 let paisResuelto = '';
+let paisSinVenta = ''; // el detectado, si la tienda no vende alli
+const enNavegador = typeof window !== 'undefined';
+const almacenLocal = () => { try { return enNavegador ? window.localStorage : null; } catch { return null; } };
 function paisDelVisitante() {
   if (!paisPromesa) {
-    const enNavegador = typeof window !== 'undefined';
-    const fijado = (enNavegador ? paisDeUrl(window.location.search) : '')
-      || (enNavegador ? paisGuardado(window.localStorage) : '');
+    const { lista } = paisesDeShopify(almacenLocal());
+    // Un pais de la URL o guardado al que no se vende (el antiguo "Other
+    // country", por ejemplo) no cuenta: manda el detectado.
+    const fijado = [enNavegador ? paisDeUrl(window.location.search) : '', paisGuardado(almacenLocal())]
+      .find(c => seVendeEn(c, lista));
     paisPromesa = (fijado
       ? Promise.resolve(fijado)
       : fetch('/cdn-cgi/trace', { cache: 'no-store', signal: AbortSignal.timeout(2500) })
           .then(r => (r.ok ? r.text() : ''))
           .then(t => paisDeTraza(t) || PAIS_POR_DEFECTO)
           .catch(() => PAIS_POR_DEFECTO)
-    ).then(c => { paisResuelto = c; return c; });
+    ).then(c => {
+      const { pais, sinVenta } = resuelvePais(c, lista);
+      paisResuelto = pais; paisSinVenta = sinVenta;
+      return pais;
+    });
   }
   return paisPromesa;
+}
+
+// "€16.99", "MX$304.00": el importe y la moneda que dio Shopify para ese pais.
+const precioDe = (r) => formatoPrecio(r?.price, r?.currency, paisResuelto);
+
+// La lista de paises de hoy, una vez por visita como mucho (cache de un dia).
+let paisesPromesa = null;
+function paisesDelSelector() {
+  const { lista, fresca } = paisesDeShopify(almacenLocal());
+  if (fresca) return Promise.resolve(lista);
+  paisesPromesa ||= shopifyQuery(CONSULTA_PAISES).then(d => guardaPaises(almacenLocal(), d) || lista).catch(() => lista);
+  return paisesPromesa;
 }
 
 // Selector "Ship to" (pie y carrito). El pais detectado es solo su valor por
 // defecto: el visitante lo ve y lo cambia, como en las tiendas grandes. Al
 // cambiarlo se guarda, se quita `?country=` de la URL (si no, mandaria la URL)
 // y se recarga: todos los precios de la pagina salen de consultas ya hechas con
-// el pais anterior.
-function ShipTo({ style }) {
+// el pais anterior. El carrito vive en memoria: pasa la recarga en
+// sessionStorage y vuelve con los precios nuevos (src/carrito.mjs).
+function ShipTo({ style, cart }) {
   const [pais, setPais] = useState(paisResuelto);
   useEffect(() => { let vivo = true; paisDelVisitante().then(c => { if (vivo) setPais(c); }); return () => { vivo = false; }; }, []);
+  const [lista, setLista] = useState(() => paisesDeShopify(almacenLocal()).lista);
+  useEffect(() => { let vivo = true; paisesDelSelector().then(l => { if (vivo) setLista(l); }); return () => { vivo = false; }; }, []);
   if (!pais) return null;
-  const { ue, fuera } = opcionesDePais(pais);
+  const { ue, fuera } = opcionesDePais(lista);
   const elige = (e) => {
     const nuevo = e.target.value;
-    if (!nuevo || nuevo === pais) return;
-    if (!guardaPais(window.localStorage, nuevo)) return;
+    if (!nuevo || (nuevo === pais && !paisSinVenta)) return;
+    if (!guardaPais(almacenLocal(), nuevo)) return;
+    if (cart?.length) guardaCarrito(window.sessionStorage, cart);
     window.location.replace(urlSinPais(window.location.href));
   };
   return (
     <label style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:10, color:S.muted, letterSpacing:1, ...style }}>
       <span style={{ textTransform:'uppercase', letterSpacing:1.5, fontSize:9 }}>Ship to</span>
-      <select value={pais} onChange={elige} aria-label="Ship to country"
+      <select value={paisSinVenta ? '' : pais} onChange={elige} aria-label="Ship to country"
         style={{ background:'#080808', color:S.muted, colorScheme:'dark', border:`1px solid ${S.border}`, borderRadius:2, padding:'3px 6px', fontSize:10, letterSpacing:1, fontFamily:'inherit', maxWidth:170, cursor:'pointer' }}>
+        {paisSinVenta && <option value="" disabled>{nombreDePais(paisSinVenta)} (not available)</option>}
         <optgroup label="European Union">
           {ue.map(p => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
         </optgroup>
@@ -94,13 +122,13 @@ function ShipTo({ style }) {
   );
 }
 
-// La ficha servida lleva en el JSON-LD el precio de la UE. Si al visitante se le
-// pinta otro (fuera de la UE: el precio base), el JSON-LD de la pagina montada
-// se pone al mismo, para que la pagina no diga dos precios.
-function sincronizaJsonLd(precio) {
+// La ficha servida lleva en el JSON-LD el precio de la UE en euros. Si al
+// visitante se le pinta otro importe u otra moneda, el JSON-LD de la pagina
+// montada se pone al mismo, para que la pagina no diga dos precios.
+function sincronizaJsonLd(r) {
   if (typeof document === 'undefined') return;
   for (const b of document.querySelectorAll('script[type="application/ld+json"]')) {
-    const nuevo = jsonLdConPrecio(b.textContent, precio);
+    const nuevo = jsonLdConPrecio(b.textContent, r.price, r.currency || 'EUR', r.catalog);
     if (nuevo) b.textContent = nuevo;
   }
 }
@@ -194,16 +222,16 @@ function parseProduct({ node }) {
   const variants = (node.variants.edges || []).map(e => ({
     id: e.node.id, sku: e.node.sku || '',
     option: e.node.title || 'Default Title',
-    price: parseFloat(e.node.price?.amount || 0),
+    price: parseFloat(e.node.price?.amount || 0), currency: e.node.price?.currencyCode || 'EUR',
     stock: e.node.quantityAvailable ?? 0,
   }));
   return {
     id: node.id, handle: node.handle || '', shopifyVariantId: v?.id, variants,
     title, artist, label,
     catalog, genre, year,
-    slug: makeSlug(artist, title, catalog),
+    slug: makeSlug(artist, title, catalog, tags),
     month: new Date().getMonth()+1,
-    price: parseFloat(v?.price?.amount||18.99),
+    price: parseFloat(v?.price?.amount||18.99), currency: v?.price?.currencyCode || 'EUR',
     stock: v?.quantityAvailable??10,
     coverUrl: img?.url||null, tracks, descTracks, desc, g:'135deg,#1a1a2e,#16213e',
     tags, releaseDate,
@@ -439,14 +467,14 @@ async function fetchGiftCard() {
     query($h: String!) {
       product(handle: $h) {
         id handle title descriptionHtml isGiftCard productType
-        variants(first:10) { edges { node { id title price { amount } availableForSale image { url } } } }
+        variants(first:10) { edges { node { id title price { amount currencyCode } availableForSale image { url } } } }
         images(first:1) { edges { node { url } } }
       }
     }`, { h: GIFT_CARD.handle });
   const p = data.product;
   if (!p || !esTarjetaRegalo(p)) return null;
   const variants = p.variants.edges.map(e => ({
-    id: e.node.id, option: e.node.title, price: parseFloat(e.node.price?.amount || 0),
+    id: e.node.id, option: e.node.title, price: parseFloat(e.node.price?.amount || 0), currency: e.node.price?.currencyCode || 'EUR',
     disponible: !!e.node.availableForSale,
     // Cada importe tiene su imagen en Shopify; la ficha la cambia con el selector.
     imagen: e.node.image?.url || null,
@@ -461,7 +489,7 @@ function tarjetaRegalo({ id, title, descriptionHtml = '', coverUrl = null, varia
   return {
     id, handle: GIFT_CARD.handle, isGiftCard: true, preview,
     title, desc: descripcionDeProducto(descriptionHtml).texto,
-    variants, shopifyVariantId: v.id, price: v.price || 0,
+    variants, shopifyVariantId: v.id, price: v.price || 0, currency: v.currency || 'EUR',
     coverUrl, slug: GIFT_CARD.handle, g: '135deg,#1a1a2e,#16213e',
     artist: '', label: '', catalog: '', genre: '', year: '', tracks: [], descTracks: [], tags: [],
   };
@@ -536,6 +564,7 @@ async function shopifyCheckout(cartItems, session=null) {
     .filter(i => i.shopifyVariantId)
     .map(i => ({ merchandiseId: i.shopifyVariantId, quantity: i.qty }));
   if (!lines.length) throw new Error('No items in cart.');
+  const pais = await paisDelVisitante();
 
   // Authenticated path: when the buyer is logged in, create the cart in the
   // Worker so it can attach the CAAPI access token (held server-side) as the
@@ -547,7 +576,7 @@ async function shopifyCheckout(cartItems, session=null) {
       const r = await fetch(`${WORKER_URL}?action=create-checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session, lines }),
+        body: JSON.stringify({ session, lines, country: pais }),
       });
       const d = await r.json();
       if (r.ok && d.checkoutUrl) {
@@ -563,23 +592,11 @@ async function shopifyCheckout(cartItems, session=null) {
 
   // Guest path (anonymous buyer, or authenticated path fell through): create
   // the cart directly via the Storefront API, exactly as before.
-  // En la UE el carrito nace en el pais del visitante: el checkout abre ya con
-  // los precios de su mercado (IVA incluido), los mismos que vio en la tienda.
-  const pais = await paisDelVisitante();
-  const input = esUE(pais) ? { lines, buyerIdentity: { countryCode: pais } } : { lines };
-  const data = await shopifyQuery(
-    `mutation cartCreate($input: CartInput!) {
-      cartCreate(input: $input) {
-        cart { checkoutUrl }
-        userErrors { field message }
-      }
-    }`,
-    { input }
-  );
-  const errs = data.cartCreate?.userErrors;
-  if (errs?.length) throw new Error(errs.map(e => e.message).join(', '));
-  const rawUrl = data.cartCreate?.cart?.checkoutUrl;
-  if (!rawUrl) throw new Error('No checkoutUrl in response: ' + JSON.stringify(data));
+  // El carrito nace en el pais del selector, sea o no de la UE: el checkout abre
+  // en ese pais y no en el que Shopify deduzca de la IP (lib/carrito.mjs).
+  const { checkoutUrl: rawUrl, error } = await creaCarrito(shopifyQuery, { lines }, pais);
+  if (error) throw new Error(error);
+  if (!rawUrl) throw new Error('No checkoutUrl in response');
   window.open(rawUrl.replace('houseonly.store', 'checkout.houseonly.store'), '_blank');
 }
 
@@ -890,27 +907,43 @@ function recordToWishlistItem(r) {
     title: r.title || '',
     artist: r.artist || '',
     label: r.label || '',
-    price: typeof r.price === 'number' ? r.price.toFixed(2) : String(r.price || ''),
+    // Solo en euros: es un respaldo, y lo que se pinta se pide al abrir la lista.
+    price: typeof r.price === 'number' && (r.currency || 'EUR') === 'EUR' ? r.price.toFixed(2) : '',
     coverUrl: r.coverUrl || '',
     addedAt: Date.now(),
   };
 }
 
-// El precio guardado en la wishlist es el del dia en que se añadio el disco.
-// Al abrirla se pide el precio de hoy (el del pais del visitante, como la
-// rejilla) en una sola consulta con alias. Devuelve { handle: "14.99" } solo
-// para los que Shopify conoce; un disco sin `shopifyHandle` se queda como esta.
-async function fetchPreciosWishlist(items) {
-  const con = items.filter(it => /^[a-z0-9][a-z0-9_-]*$/i.test(it.shopifyHandle || '')).slice(0, 100);
-  if (!con.length) return {};
-  const campos = con.map((it, i) =>
-    `p${i}: product(handle: "${it.shopifyHandle}") { variants(first:1) { edges { node { price { amount } } } } }`).join('\n');
-  const data = await shopifyQuery(`{ ${campos} }`);
+// Los precios de hoy, en la moneda del pais del visitante, de discos que no
+// vienen de una consulta con precio: la wishlist (guarda el del dia en que se
+// añadio) y las tarjetas del portal (el indice del worker lleva el precio base).
+// `items`: [{ clave, handle }] con el handle de Shopify. Devuelve
+// { clave: { price, currency } } solo para los que Shopify conoce.
+async function fetchPrecios(items) {
+  const con = items.filter(it => /^[a-z0-9][a-z0-9_-]*$/i.test(it.handle || ''));
+  const lotes = [];
+  for (let i = 0; i < con.length; i += 50) lotes.push(con.slice(i, i + 50));
   const precios = {};
-  con.forEach((it, i) => {
-    const n = parseFloat(data?.[`p${i}`]?.variants?.edges?.[0]?.node?.price?.amount);
-    if (n > 0) precios[it.handle] = n.toFixed(2);
-  });
+  await Promise.all(lotes.map(async (lote) => {
+    const campos = lote.map((it, i) =>
+      `p${i}: product(handle: "${it.handle}") { variants(first:1) { edges { node { price { amount currencyCode } } } } }`).join('\n');
+    const data = await shopifyQuery(`{ ${campos} }`);
+    lote.forEach((it, i) => {
+      const p = data?.[`p${i}`]?.variants?.edges?.[0]?.node?.price;
+      if (parseFloat(p?.amount) > 0) precios[it.clave] = { price: parseFloat(p.amount), currency: p.currencyCode };
+    });
+  }));
+  return precios;
+}
+
+function usePrecios(productos) {
+  const [precios, setPrecios] = useState({});
+  useEffect(() => {
+    if (!productos?.length) return;
+    let vivo = true;
+    fetchPrecios(productos.map(p => ({ clave: p.handle, handle: p.handle }))).then(r => { if (vivo) setPrecios(r); }).catch(() => {});
+    return () => { vivo = false; };
+  }, [productos]);
   return precios;
 }
 
@@ -1305,7 +1338,7 @@ function PlayerProvider({ children, gate }) {
     return tracks.map((t, i) => ({
       releaseId: r.id,
       // Snapshot of the fields we need to render the player without re-fetching the full record
-      releaseSnap: { id: r.id, title: r.title, artist: r.artist, label: r.label, catalog: r.catalog, coverUrl: r.coverUrl, slug: r.slug, handle: r.handle, price: r.price, stock: r.stock, g: r.g },
+      releaseSnap: { id: r.id, title: r.title, artist: r.artist, label: r.label, catalog: r.catalog, coverUrl: r.coverUrl, slug: r.slug, handle: r.handle, price: r.price, currency: r.currency, stock: r.stock, g: r.g },
       trackIdx: i,
       url: t.url,
       name: t.name || `Track ${i+1}`,
@@ -2025,7 +2058,7 @@ function RecordCard({ r, onOpen, onAdd, isWished, onWishlistToggle }) {
         <div style={{ fontSize:13, fontWeight:700, color:S.text, lineHeight:1.3, marginBottom:2 }}>{r.title}</div>
         <div style={{ fontSize:11, color:S.muted, marginBottom:10 }}>{r.artist}</div>
         <div style={{ display:'flex', flexDirection:'column', alignItems:'stretch', justifyContent:'space-between', gap:8 }}>
-          <span style={{ fontSize:15, fontWeight:800, color:S.accent }}>€{r.price.toFixed(2)}</span>
+          <span style={{ fontSize:15, fontWeight:800, color:S.accent }}>{precioDe(r)}</span>
           <div style={{ display:'flex', alignItems:'center', gap:4, justifyContent:'flex-end' }}>
             {onWishlistToggle && (
               <button
@@ -2157,7 +2190,7 @@ function ForthcomingRow({ r, onOpen, onAdd, isWished, onWishlistToggle }) {
         </div>
         {metaRow('Genre', r.genre)}
         <div style={{ display:'flex', alignItems:'center', justifyContent:'flex-end', gap:10, marginTop:8 }}>
-          <span style={{ fontSize:18, fontWeight:800, color:S.accent }}>€{r.price.toFixed(2)}</span>
+          <span style={{ fontSize:18, fontWeight:800, color:S.accent }}>{precioDe(r)}</span>
         </div>
         <div style={{ display:'flex', gap:8, marginTop:6, alignItems:'center', justifyContent:'flex-end' }}>
           {yaSalido
@@ -2417,18 +2450,13 @@ function Modal({ r, onClose, onAdd, isWished, onWishlistToggle, onNavigate, onOp
   const variants = r.variants || [];
   const hasChoice = variants.length > 1;
   const selVariant = variants.find(v => v.id === variantId) || variants[0] || null;
-  const shownPrice = hasChoice && selVariant ? selVariant.price : r.price;
   const shownStock = hasChoice && selVariant ? selVariant.stock : r.stock;
   // La tarjeta regalo tiene una imagen por importe: cambia con el selector.
   const portada = portadaDe(r, selVariant);
   // Cart lines are keyed by record id; give each variant its own line and
   // point checkout at the chosen variant. Single-variant records pass through
   // untouched (same object as before).
-  const addSelected = rec => onAdd(hasChoice && selVariant ? {
-    ...rec, id: `${rec.id}::${selVariant.id}`, shopifyVariantId: selVariant.id,
-    price: selVariant.price, stock: selVariant.stock,
-    title: `${rec.title} (${selVariant.option})`, catalog: selVariant.sku || rec.catalog,
-  } : rec);
+  const addSelected = rec => onAdd(lineaDeVariante(rec, hasChoice ? selVariant : null));
   const tracks = r.tracks || [];
   const wished = isWished ? isWished(r) : false;
   return (
@@ -2486,7 +2514,7 @@ function Modal({ r, onClose, onAdd, isWished, onWishlistToggle, onNavigate, onOp
             {(!isForthcoming(r) && r.stock === 0 && isBackorderEligible(r)) || esPeticionDeForthcoming(r) ? (
               <>
                 <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:6 }}>
-                  <span style={{ fontSize:22, fontWeight:800, color:S.accent }}>€{r.price.toFixed(2)}</span>
+                  <span style={{ fontSize:22, fontWeight:800, color:S.accent }}>{precioDe(r)}</span>
                   {onWishlistToggle && (
                     <button
                       onClick={()=>onWishlistToggle(r)}
@@ -2561,14 +2589,14 @@ function Modal({ r, onClose, onAdd, isWished, onWishlistToggle, onNavigate, onOp
                       return (
                         <button key={v.id} onClick={()=>setVariantId(v.id)}
                           style={{ background:sel?'rgba(198,255,0,0.08)':'transparent', border:`1px solid ${sel?S.accent:S.border}`, color:sel?S.accent:S.muted, borderRadius:2, padding:'7px 12px', cursor:'pointer', fontSize:10, fontFamily:'inherit', letterSpacing:1.5, textTransform:'uppercase', fontWeight:700, transition:'all 0.15s' }}>
-                          {v.option} · €{v.price.toFixed(2)}
+                          {v.option} · {precioDe(v)}
                         </button>
                       );
                     })}
                   </div>
                 )}
                 <div style={{ marginTop:20, display:'flex', alignItems:'center', gap:10 }}>
-                  <span style={{ fontSize:22, fontWeight:800, color:S.accent }}>€{shownPrice.toFixed(2)}</span>
+                  <span style={{ fontSize:22, fontWeight:800, color:S.accent }}>{precioDe(hasChoice && selVariant ? selVariant : r)}</span>
                   {onWishlistToggle && (
                     <button
                       onClick={()=>onWishlistToggle(r)}
@@ -2628,17 +2656,18 @@ function FichaTarjetaRegalo({ r, variants, selVariant, setVariantId, onAdd }) {
           return (
             <button key={v.id} role="radio" aria-checked={!!sel} onClick={()=>setVariantId(v.id)}
               style={{ background:sel?'rgba(198,255,0,0.08)':'transparent', border:`1px solid ${sel?S.accent:S.border}`, color:sel?S.accent:S.muted, borderRadius:2, padding:'7px 14px', cursor:'pointer', fontSize:11, fontFamily:'inherit', letterSpacing:1.5, fontWeight:700, transition:'all 0.15s' }}>
-              {importeDeVariante(v)}
+              {v.currency === 'EUR' || !v.currency ? importeDeVariante(v) : precioDe(v)}
             </button>
           );
         })}
       </div>
       <div style={{ marginTop:20, display:'flex', alignItems:'center', gap:10 }}>
-        <span style={{ fontSize:22, fontWeight:800, color:S.accent }}>€{(selVariant?.price || 0).toFixed(2)}</span>
+        <span style={{ fontSize:22, fontWeight:800, color:S.accent }}>{precioDe(selVariant)}</span>
         {comprable
           ? <Btn ch="Add to Cart" onClick={onAdd} full />
           : <Btn ch={r.preview ? 'Preview only' : 'Unavailable'} disabled full />}
       </div>
+      {saldoEnEuros(r, selVariant) && <div style={{ fontSize:10, color:S.muted, marginTop:10 }}>{saldoEnEuros(r, selVariant)}</div>}
     </>
   );
 }
@@ -2669,8 +2698,8 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
                 <div style={{ width:48, height:48, borderRadius:2, background:`linear-gradient(${item.g})`, backgroundImage:coverSrc(item.coverUrl)?`url(${coverSrc(item.coverUrl)})`:'none', backgroundSize:'cover', flexShrink:0 }} />
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:12, fontWeight:700, color:S.text }}>{item.title}</div>
-                  <div style={{ fontSize:10, color:S.muted }}>{item.artist}</div>
-                  <div style={{ fontSize:11, color:S.accent, marginTop:2 }}>€{item.price.toFixed(2)} × {item.qty}</div>
+                  <div style={{ fontSize:10, color:S.muted }}>{item.nota || item.artist}</div>
+                  <div style={{ fontSize:11, color:S.accent, marginTop:2 }}>{precioDe(item)} × {item.qty}</div>
                 </div>
                 <button onClick={()=>onRemove(item.id)} style={{ background:'none', border:'none', color:S.muted, cursor:'pointer', fontSize:16, alignSelf:'flex-start' }}>×</button>
               </div>
@@ -2681,10 +2710,10 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
           <div style={{ padding:'16px 22px', borderTop:`1px solid ${S.border}` }}>
             <div style={{ display:'flex', justifyContent:'space-between', marginBottom:14 }}>
               <span style={{ fontSize:10, color:S.muted, textTransform:'uppercase', letterSpacing:1 }}>Total</span>
-              <span style={{ fontSize:20, fontWeight:800, color:S.accent }}>€{total.toFixed(2)}</span>
+              <span style={{ fontSize:20, fontWeight:800, color:S.accent }}>{precioDe({ price: total, currency: cart[0].currency })}</span>
             </div>
             <div style={{ fontSize:10, color:S.muted, lineHeight:1.5, margin:'-6px 0 12px' }}>{notaDelCarrito(paisResuelto || PAIS_POR_DEFECTO)}</div>
-            <ShipTo style={{ margin:'0 0 12px', flexWrap:'wrap' }} />
+            <ShipTo cart={cart} style={{ margin:'0 0 12px', flexWrap:'wrap' }} />
             {err&&<div style={{ fontSize:10, color:S.danger, marginBottom:10, lineHeight:1.5 }}>{err}</div>}
             <Btn ch={loading?'Creating Checkout…':'Checkout via Shopify'} onClick={handleCheckout} disabled={loading} full />
             <div style={{ fontSize:8, color:S.muted, textAlign:'center', marginTop:8, letterSpacing:1.5 }}>CARD · PAYPAL · APPLE PAY</div>
@@ -2864,7 +2893,7 @@ function OrdersView({ orders, loading, err, onRefresh }) {
 }
 
 // ── WISHLIST DRAWER ────────────────────────────────────────────
-function WishlistDrawer({ items, open, onClose, onRemove, onAddToCart, onAddAllToCart, onOpenItem, isLoggedIn, onSignInClick }) {
+function WishlistDrawer({ items, precios, open, onClose, onRemove, onAddToCart, onAddAllToCart, onOpenItem, isLoggedIn, onSignInClick }) {
   const [bulkAdding, setBulkAdding] = useState(false);
   const handleBulkAdd = async () => {
     if (bulkAdding || !onAddAllToCart) return;
@@ -2914,7 +2943,7 @@ function WishlistDrawer({ items, open, onClose, onRemove, onAddToCart, onAddAllT
                     <div onClick={()=>onOpenItem(it)} style={{ fontSize:12, fontWeight:700, color:S.text, marginBottom:2, cursor:'pointer', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{it.title}</div>
                     <div style={{ fontSize:10, color:S.muted, marginBottom:6, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{it.artist}</div>
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:6 }}>
-                      <span style={{ fontSize:12, fontWeight:800, color:S.accent }}>€{it.price}</span>
+                      <span style={{ fontSize:12, fontWeight:800, color:S.accent }}>{precioDe(precios[it.handle])}</span>
                       <div style={{ display:'flex', gap:5 }}>
                         <button onClick={()=>onAddToCart(it)} style={{ background:S.accent, color:'#080808', border:'none', borderRadius:2, padding:'4px 9px', fontSize:9, fontWeight:700, letterSpacing:1.5, textTransform:'uppercase', cursor:'pointer', fontFamily:'inherit' }}>+ Cart</button>
                         <button onClick={()=>onRemove(it.handle)} aria-label="Remove from wishlist" title="Remove from wishlist" style={{ background:'transparent', border:`1px solid ${S.border}`, borderRadius:2, padding:'4px 8px', cursor:'pointer', fontFamily:'inherit', display:'flex', alignItems:'center', justifyContent:'center', color:S.accent }}>
@@ -14699,7 +14728,7 @@ function AdminPanel({ records, onUpdate, onAdd, onDelete, onLogout, onLoadMore, 
           <div key={r.id} style={{display:'flex',alignItems:'center',gap:12,background:S.surf,padding:'10px 14px',borderRadius:2,flexWrap:'wrap'}}>
             <div style={{width:40,height:40,borderRadius:2,background:`linear-gradient(${r.g})`,backgroundImage:coverSrc(r.coverUrl)?`url(${coverSrc(r.coverUrl)})`:'none',backgroundSize:'cover',flexShrink:0}} />
             <div style={{flex:1,minWidth:120}}><div style={{fontSize:12,fontWeight:700,color:S.text,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{r.title}</div><div style={{fontSize:9,color:S.muted}}>{r.artist} · {r.label}</div></div>
-            <div style={{fontSize:12,color:S.accent,fontWeight:800}}>€{r.price.toFixed(2)}</div>
+            <div style={{fontSize:12,color:S.accent,fontWeight:800}}>{precioDe(r)}</div>
             <div style={{display:'flex',alignItems:'center',gap:6}}>
               <button onClick={()=>adj(r.id,-1)} style={{width:22,height:22,borderRadius:2,background:S.border,border:'none',cursor:'pointer',color:S.text,fontSize:14}}>-</button>
               <span style={{fontSize:13,fontWeight:700,color:r.stock===0?S.danger:r.stock<=3?'#ff8800':S.text,width:24,textAlign:'center'}}>{r.stock}</span>
@@ -15049,7 +15078,7 @@ function OwnedBadge() {
 }
 
 /** Una tarjeta de disco. El enlace es de verdad: navegar recarga la ficha. */
-function ReleaseCard({ p, width = 150 }) {
+function ReleaseCard({ p, precio, width = 150 }) {
   return (
     <a href={`/products/${p.slug}/`} style={{ display:'block', width, flex:`0 0 ${width}px`, scrollSnapAlign:'start', color:'inherit', textDecoration:'none' }}>
       <div style={{ position:'relative', width, height:width, background:S.surf, borderRadius:2, overflow:'hidden' }}>
@@ -15061,7 +15090,7 @@ function ReleaseCard({ p, width = 150 }) {
       <div style={{ fontSize:12, fontWeight:600, marginTop:8, lineHeight:1.35, minHeight:'2.7em', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden' }}>{p.title}</div>
       <div style={{ fontSize:11, color:S.muted, marginTop:3, whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{p.vendor}</div>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:6, marginTop:6 }}>
-        <span style={{ fontSize:12, fontWeight:600 }}>{p.price ? `€${Number(p.price).toFixed(2)}` : ''}</span>
+        <span style={{ fontSize:12, fontWeight:600 }}>{precioDe(precio)}</span>
         {p.forthcoming
           ? <span style={{ fontSize:8, letterSpacing:1.2, textTransform:'uppercase', color:S.bg, background:S.accent, fontWeight:700, padding:'2px 5px', borderRadius:2 }}>Pre-order</span>
           : p.stock > 0
@@ -15283,6 +15312,7 @@ function ListenBlock({ listen, compact }) {
 
 function EntityShelf({ shelf, onNavigate }) {
   const isMobile = useIsMobile(720);
+  const precios = usePrecios(shelf.items);
   const w = isMobile ? 136 : 156;
   const to = entityPath(shelf);
   return (
@@ -15299,7 +15329,7 @@ function EntityShelf({ shelf, onNavigate }) {
         </ILink>
       </div>
       <div style={{ display:'flex', gap:12, overflowX:'auto', paddingBottom:12, scrollSnapType:'x mandatory', WebkitOverflowScrolling:'touch' }}>
-        {shelf.items.map(p => <ReleaseCard key={p.handle} p={p} width={w} />)}
+        {shelf.items.map(p => <ReleaseCard key={p.handle} p={p} precio={precios[p.handle]} width={w} />)}
       </div>
       <ListenBlock listen={shelf.listen} compact />
     </section>
@@ -15712,6 +15742,7 @@ function EntityPage({ slug, auth, onSignIn, following, onFollowChange, onNavigat
   const isMobile = useIsMobile(720);
   const [data, setData] = useState(null);
   const [err, setErr] = useState('');
+  const precios = usePrecios(data?.products);
 
   // El reseteo al cambiar de entidad lo hace el `key` del sitio de uso, no un
   // setState dentro del efecto.
@@ -15757,7 +15788,7 @@ function EntityPage({ slug, auth, onSignIn, following, onFollowChange, onNavigat
       )}
 
       <div style={{ display:'grid', gridTemplateColumns:`repeat(auto-fill,minmax(${isMobile?136:156}px,1fr))`, gap:isMobile?14:18, marginTop:28 }}>
-        {(data.products || []).map(p => <ReleaseCard key={p.handle} p={p} width={isMobile?136:156} />)}
+        {(data.products || []).map(p => <ReleaseCard key={p.handle} p={p} precio={precios[p.handle]} width={isMobile?136:156} />)}
       </div>
 
       {!data.products?.length && (
@@ -15814,11 +15845,10 @@ export default function App() {
   const [cart,setCart]                   = useState([]);
   const [cartOpen,setCartOpen]           = useState(false);
   const [selected,setSelected]           = useState(null);
-  // Fuera de la UE la ficha pinta el precio base: el JSON-LD de la pagina se
-  // pone al mismo (el HTML servido trae el de la UE).
+  // El JSON-LD de la pagina, con el importe y la moneda que pinta la ficha (el
+  // HTML servido trae el de la UE).
   useEffect(() => {
-    if (!selected?.price) return;
-    paisDelVisitante().then(c => { if (!esUE(c)) sincronizaJsonLd(selected.price); });
+    if (selected?.price) sincronizaJsonLd(selected);
   }, [selected]);
   const [filters,setFilters]             = useState({genre:null,sort:'newest',forthcoming:false,dnb:false});
   const [search,setSearch]               = useState('');
@@ -15865,21 +15895,40 @@ export default function App() {
     return true;
   }, [auth]);
 
+  // Tras cambiar de pais en el selector del carrito: los mismos discos, con el
+  // precio del pais nuevo.
+  useEffect(() => {
+    const lineas = sacaCarrito(window.sessionStorage);
+    if (!lineas.length) return;
+    setCartOpen(true);
+    const deDiscos = lineas.filter(l => l.handle !== GIFT_CARD.handle).map(l => l.handle);
+    Promise.all([
+      fetchShopifyProductsByHandles([...new Set(deDiscos)]),
+      deDiscos.length < lineas.length ? fetchGiftCard() : null,
+    ]).then(([discos, tarjeta]) => {
+      const porHandle = new Map([...discos, tarjeta].filter(Boolean).map(r => [r.handle, r]));
+      const vuelta = lineas.flatMap(l => {
+        const r = porHandle.get(l.handle);
+        if (!r) return [];
+        const v = (r.variants?.length || 0) > 1 ? r.variants.find(x => x.id === l.variantId) : null;
+        return [{ ...lineaDeVariante(r, v), qty: l.qty }];
+      });
+      setCart(c => [...vuelta.filter(l => !c.some(i => i.id === l.id)), ...c]);
+    }).catch(() => {});
+  }, []);
+
   // Persist anonymous wishlist to localStorage on every change
   useEffect(()=>{ saveLocalWishlist(wishItems); }, [wishItems]);
-  // Precios de hoy al abrir la wishlist (los guardados pueden ser de antes de
-  // un cambio de precio). Solo cambia el estado si alguno difiere.
+  // Precios de hoy al abrir la wishlist, en la moneda del pais del visitante.
+  // Van aparte de los items: lo guardado sigue en euros.
+  const [wishPrecios, setWishPrecios] = useState({});
   useEffect(() => {
     if (!wishOpen || !wishItems.length) return;
     let cancelled = false;
-    fetchPreciosWishlist(wishItems).then(precios => {
-      if (cancelled) return;
-      setWishItems(items => items.some(it => precios[it.handle] && precios[it.handle] !== it.price)
-        ? items.map(it => precios[it.handle] ? { ...it, price: precios[it.handle] } : it)
-        : items);
-    }).catch(() => {});
+    fetchPrecios(wishItems.map(it => ({ clave: it.handle, handle: it.shopifyHandle })))
+      .then(precios => { if (!cancelled) setWishPrecios(p => ({ ...p, ...precios })); }).catch(() => {});
     return () => { cancelled = true; };
-  }, [wishOpen]);
+  }, [wishOpen, wishItems.length]);
 
   // Reset Forthcoming to the default list view each time it's entered.
   useEffect(()=>{ if (filters.forthcoming) setForthcomingView('list'); }, [filters.forthcoming]);
@@ -16485,7 +16534,7 @@ export default function App() {
         r={selected} onClose={closeProduct} onAdd={r=>{addToCart(r);setCartOpen(true);}} isWished={isWished} onWishlistToggle={wishlistToggle} />
       <CartDrawer cart={cart} open={cartOpen} onClose={()=>setCartOpen(false)} onRemove={id=>setCart(c=>c.filter(i=>i.id!==id))} onCheckout={async()=>{ await shopifyCheckout(cart, auth?.session||null); setCart([]); setCartOpen(false); }} />
       <AccountDrawer open={accountOpen} onClose={()=>setAccountOpen(false)} auth={auth} profile={profile} onSignIn={handleSignIn} onLogout={()=>{handleLogout();setAccountOpen(false);}} />
-      <WishlistDrawer items={wishItems} open={wishOpen} onClose={()=>setWishOpen(false)} onRemove={wishlistRemove} onAddToCart={addWishlistItemToCart} onAddAllToCart={addAllWishlistToCart} onOpenItem={openWishlistItem} isLoggedIn={!!auth} onSignInClick={()=>{setWishOpen(false);setAccountOpen(true);}} />
+      <WishlistDrawer items={wishItems} precios={wishPrecios} open={wishOpen} onClose={()=>setWishOpen(false)} onRemove={wishlistRemove} onAddToCart={addWishlistItemToCart} onAddAllToCart={addAllWishlistToCart} onOpenItem={openWishlistItem} isLoggedIn={!!auth} onSignInClick={()=>{setWishOpen(false);setAccountOpen(true);}} />
       {audioGateOpen && (
         <div onClick={()=>setAudioGateOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.7)',zIndex:9999,display:'flex',alignItems:'center',justifyContent:'center',padding:20}}>
           <div onClick={e=>e.stopPropagation()} style={{background:S.surf,border:`1px solid ${S.border}`,borderRadius:6,padding:'28px 26px',maxWidth:360,width:'100%',textAlign:'center'}}>

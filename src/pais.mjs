@@ -5,10 +5,8 @@
 // La Storefront API devuelve el precio de un mercado solo si la consulta lleva
 // `@inContext(country: XX)`; sin la directiva devuelve el precio base.
 //
-//   - Visitante de la UE  -> @inContext(country: <su pais>): precio con IVA.
-//   - Resto del mundo     -> sin directiva: el precio base en euros, como
-//     siempre. No se pide su mercado porque esos mercados van en USD/GBP y toda
-//     la tienda pinta "€".
+// Toda consulta la lleva, dentro y fuera de la UE: la tienda enseña el importe y
+// la moneda que cobra el checkout (src/precio.mjs los escribe).
 //
 // De donde sale el pais, por orden:
 //   1. `?country=XX` en la URL. Es lo que llevan los enlaces del feed de Google
@@ -22,6 +20,12 @@
 //      dominio servido por Cloudflare, sin pasar por el worker.
 //   4. Si nada responde: España. Ante la duda se enseña el precio mas alto que
 //      alguien puede pagar, nunca uno mas bajo que el del checkout.
+//
+// Un pais al que no se vende (Cuba, Bolivia…) no vale en ninguno de los tres
+// pasos. Si es el detectado, los precios son los de España —es lo que responde
+// Shopify y donde abre el checkout— y el selector lo dice.
+
+import { importeLd } from './precio.mjs';
 
 export const PAISES_UE = new Set([
   'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DE', 'DK', 'EE', 'FI', 'FR', 'GR', 'HU', 'IE',
@@ -57,15 +61,16 @@ export function paisDeTraza(texto) {
 }
 
 /**
- * Añade `@inContext(country: XX)` a una operacion de la Storefront API si el
- * pais es de la UE; si no, la devuelve igual. Admite las tres formas que usa
- * la tienda: `{ … }`, `query(...) { … }` / `query Nombre(...) { … }` y
- * `mutation …`. No toca una consulta que ya lleve la directiva.
+ * Añade `@inContext(country: XX)` a una operacion de la Storefront API. Admite
+ * las tres formas que usa la tienda: `{ … }`, `query(...) { … }` /
+ * `query Nombre(...) { … }` y `mutation …`. No toca una consulta que ya lleve la
+ * directiva. El pais tiene que ser uno de los de Shopify: uno que no conozca
+ * tumba la consulta entera (resuelvePais ya lo garantiza).
  */
 export function conContexto(query, pais) {
   const c = limpia(pais);
   const q = String(query || '');
-  if (!esUE(c) || /@inContext\s*\(/.test(q)) return q;
+  if (!c || /@inContext\s*\(/.test(q)) return q;
   const directiva = `@inContext(country: ${c})`;
   const inicio = q.match(/^\s*/)[0].length;
   const resto = q.slice(inicio);
@@ -97,14 +102,62 @@ export function notaDelCarrito(pais) {
 
 /** Donde se guarda el pais elegido en el selector. */
 export const PAIS_KEY = 'ho_ship_to';
-/** "Otro pais" del selector: no es de la UE, asi que lleva el precio base. */
-export const PAIS_OTRO = 'ZZ';
+/** Los paises a los que vende la tienda, segun Shopify (cache de un dia). */
+export const PAISES_KEY = 'ho_paises';
+const PAISES_TTL = 24 * 60 * 60 * 1000;
+export const CONSULTA_PAISES = '{ localization { availableCountries { isoCode } } }';
 
-/** Destinos de fuera de la UE que salen en el selector (el resto: "Other country"). */
-export const PAISES_FUERA = [
-  'US', 'GB', 'CH', 'NO', 'CA', 'MX', 'JP', 'AU', 'NZ', 'KR', 'SG', 'HK', 'TW', 'IL',
-  'AE', 'ZA', 'BR', 'AR', 'CL', 'CO', 'TR', 'IS', 'UA', 'RS', 'IN', 'TH',
-];
+/**
+ * `availableCountries` de Shopify el 2026-12-16. Solo para la primera visita:
+ * asi la primera consulta no espera a otra. El selector pide la lista de hoy y
+ * la deja en la cache.
+ */
+export const PAISES_SHOPIFY = (
+  'AC AD AE AF AG AI AL AM AO AR AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM ' +
+  'BN BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CV CW CX CY CZ ' +
+  'DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GL ' +
+  'GM GN GP GQ GR GS GT GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IS IT JE JM JO ' +
+  'JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME ' +
+  'MF MG MK ML MM MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP ' +
+  'NR NU NZ OM PA PE PF PG PH PK PL PM PN PS PT PY QA RE RO RS RU RW SA SB SC SD ' +
+  'SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SZ TA TC TD TF TG TH TJ TK TL TM ' +
+  'TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VN VU WF WS XK YE YT ZA ZM ' +
+  'ZW'
+).split(' ');
+
+/** { lista, fresca }: la cache si vale; si no, la copia de arriba. */
+export function paisesDeShopify(almacen, ahora = Date.now()) {
+  try {
+    const c = JSON.parse(almacen?.getItem(PAISES_KEY) || 'null');
+    if (Array.isArray(c?.lista) && c.lista.length) return { lista: c.lista, fresca: ahora - c.at < PAISES_TTL };
+  } catch { /* cache ilegible o almacen cerrado */ }
+  return { lista: PAISES_SHOPIFY, fresca: false };
+}
+
+/** Guarda la respuesta de CONSULTA_PAISES y devuelve los codigos; null si no trae paises. */
+export function guardaPaises(almacen, data, ahora = Date.now()) {
+  const lista = (data?.localization?.availableCountries || []).map(c => limpia(c?.isoCode)).filter(Boolean);
+  if (!lista.length) return null;
+  try { almacen?.setItem(PAISES_KEY, JSON.stringify({ at: ahora, lista })); } catch { /* modo privado */ }
+  return lista;
+}
+
+// Territorios con codigo ISO propio que para Shopify son estados de EE. UU.
+const COMO_EEUU = new Set(['PR', 'GU', 'VI', 'AS', 'MP', 'FM', 'MH', 'PW']);
+
+export const seVendeEn = (codigo, lista) => lista.includes(limpia(codigo));
+
+/**
+ * El pais con el que se piden los precios. Devuelve `{ pais, sinVenta }`:
+ * `sinVenta` es el codigo recibido cuando alli no se vende, y entonces `pais`
+ * es España.
+ */
+export function resuelvePais(codigo, lista) {
+  const c = limpia(codigo);
+  const real = COMO_EEUU.has(c) ? 'US' : c;
+  if (seVendeEn(real, lista)) return { pais: real, sinVenta: '' };
+  return { pais: PAIS_POR_DEFECTO, sinVenta: /^(XX|ZZ|T1)?$/.test(c) ? '' : c };
+}
 
 /** El pais guardado por el selector; '' si no hay o el almacen no responde. */
 export function paisGuardado(almacen) {
@@ -128,7 +181,6 @@ export function guardaPais(almacen, pais) {
 /** Nombre en ingles de un codigo ('DE' -> 'Germany'); el codigo si no se sabe. */
 export function nombreDePais(codigo) {
   const c = limpia(codigo);
-  if (c === PAIS_OTRO) return 'Other country';
   try {
     return new Intl.DisplayNames(['en'], { type: 'region' }).of(c) || c;
   } catch {
@@ -136,20 +188,11 @@ export function nombreDePais(codigo) {
   }
 }
 
-/**
- * Las opciones del selector, en dos grupos y por orden alfabetico. El pais
- * actual siempre sale, aunque no este en la lista corta de fuera de la UE.
- */
-export function opcionesDePais(actual) {
-  const a = limpia(actual);
-  const porNombre = (x, y) => x.nombre.localeCompare(y.nombre, 'en');
+/** Las opciones del selector: los paises de Shopify en dos grupos, por nombre. */
+export function opcionesDePais(lista) {
   const de = (c) => ({ codigo: c, nombre: nombreDePais(c) });
-  const fuera = new Set(PAISES_FUERA);
-  if (a && a !== PAIS_OTRO && !esUE(a)) fuera.add(a);
-  return {
-    ue: [...PAISES_UE].map(de).sort(porNombre),
-    fuera: [...[...fuera].map(de).sort(porNombre), de(PAIS_OTRO)],
-  };
+  const todos = [...new Set(lista)].map(de).sort((x, y) => x.nombre.localeCompare(y.nombre, 'en'));
+  return { ue: todos.filter(p => esUE(p.codigo)), fuera: todos.filter(p => !esUE(p.codigo)) };
 }
 
 /** La URL sin `?country=`: al elegir pais en el selector manda el selector. */
@@ -169,21 +212,23 @@ export function notaDelSelector(pais) {
 }
 
 /**
- * El precio del JSON-LD de una ficha, puesto al que ve el visitante. El HTML
- * servido lleva el precio de la UE (el del feed de Google, cuyos enlaces traen
- * `?country=ES`); a un visitante de fuera la app le pinta el precio base, y el
- * JSON-LD de la pagina ya montada no debe decir otro. Devuelve el JSON nuevo, o
- * null si no hay nada que cambiar.
+ * El JSON-LD de una ficha con el importe y la moneda que ve el visitante. El
+ * HTML servido lleva el precio de la UE en euros (el del feed de Google, cuyos
+ * enlaces traen `?country=ES`); la pagina ya montada no debe decir otro que el
+ * que pinta. Solo si el JSON-LD es del disco abierto (`sku`): al pasar de una
+ * ficha a otra sin recargar, el de la pagina sigue siendo el de la primera.
+ * Devuelve el JSON nuevo, o null si no hay nada que cambiar.
  */
-export function jsonLdConPrecio(texto, precio) {
-  const n = Number(precio);
-  if (!(n > 0)) return null;
+export function jsonLdConPrecio(texto, precio, moneda, sku) {
+  if (!(Number(precio) > 0)) return null;
   try {
     const json = JSON.parse(texto || '{}');
     if (json?.['@type'] !== 'Product' || !json.offers || Array.isArray(json.offers)) return null;
-    const nuevo = n.toFixed(2);
-    if (json.offers.price === nuevo) return null;
-    json.offers.price = nuevo;
+    if (String(json.sku || '').trim() !== String(sku || '').trim()) return null;
+    const price = importeLd(precio, moneda);
+    if (json.offers.price === price && json.offers.priceCurrency === moneda) return null;
+    json.offers.price = price;
+    json.offers.priceCurrency = moneda;
     return JSON.stringify(json);
   } catch {
     return null;
