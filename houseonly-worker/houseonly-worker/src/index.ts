@@ -961,6 +961,7 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { pideRebuild } from './lib/pages-rebuild';
+import { creaCarrito } from './lib/carrito.mjs';
 import { marcaSlugsRepetidos } from './lib/slug-repetidos';
 import { handleShopPolicies } from './lib/shop-policies';
 import { handleGenerosExtra, handleGenerosExtraRebuild, recalculaGenerosExtra } from './lib/generos-extra';
@@ -2916,7 +2917,7 @@ export default {
 
 
     // ── AUTHENTICATED CHECKOUT (CAAPI → Storefront cart) ───────────
-    // POST ?action=create-checkout  body: { session?, lines: [{merchandiseId, quantity}] }
+    // POST ?action=create-checkout  body: { session?, country?, lines: [{merchandiseId, quantity}] }
     // Creates a Storefront cart server-side. If the session resolves to a valid
     // CAAPI access token, that token is attached as buyerIdentity.customerAccessToken
     // so the buyer stays logged in through to checkout (per Shopify docs). The
@@ -2959,25 +2960,18 @@ export default {
 
       let checkoutUrl = '';
       try {
-        const r = await fetch(`https://${SHOPIFY_DOMAIN}/api/2024-04/graphql.json`, {
-          method: 'POST',
-          headers: sfHeaders,
-          body: JSON.stringify({
-            query: `mutation cartCreate($input: CartInput!) {
-              cartCreate(input: $input) {
-                cart { checkoutUrl }
-                userErrors { field message }
-              }
-            }`,
-            variables: { input },
-          }),
-        });
-        const d: any = await r.json().catch(() => ({}));
-        const errs = d?.data?.cartCreate?.userErrors;
-        if (errs?.length) {
-          return jsonRes({ error: errs.map((e: any) => e.message).join(', ') }, 400);
-        }
-        checkoutUrl = d?.data?.cartCreate?.cart?.checkoutUrl || '';
+        // Con el pais del selector "Ship to"; si Shopify no lo admite, sin el.
+        const carrito = await creaCarrito(async (query, variables) => {
+          const r = await fetch(`https://${SHOPIFY_DOMAIN}/api/2024-04/graphql.json`, {
+            method: 'POST',
+            headers: sfHeaders,
+            body: JSON.stringify({ query, variables }),
+          });
+          const d: any = await r.json().catch(() => ({}));
+          return d?.data;
+        }, input, body?.country);
+        if (carrito.error) return jsonRes({ error: carrito.error }, 400);
+        checkoutUrl = carrito.checkoutUrl;
       } catch (e: any) {
         return jsonRes({ error: 'cart-failed', detail: String(e?.message || e) }, 502);
       }

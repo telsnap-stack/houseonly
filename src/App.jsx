@@ -19,6 +19,7 @@ import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
 import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO, paisGuardado, guardaPais, opcionesDePais, urlSinPais, notaDelSelector, jsonLdConPrecio } from "./pais.mjs";
+import { creaCarrito } from "../houseonly-worker/houseonly-worker/src/lib/carrito.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
 import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
 import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
@@ -97,10 +98,10 @@ function ShipTo({ style }) {
 // La ficha servida lleva en el JSON-LD el precio de la UE. Si al visitante se le
 // pinta otro (fuera de la UE: el precio base), el JSON-LD de la pagina montada
 // se pone al mismo, para que la pagina no diga dos precios.
-function sincronizaJsonLd(precio) {
+function sincronizaJsonLd(precio, sku) {
   if (typeof document === 'undefined') return;
   for (const b of document.querySelectorAll('script[type="application/ld+json"]')) {
-    const nuevo = jsonLdConPrecio(b.textContent, precio);
+    const nuevo = jsonLdConPrecio(b.textContent, precio, sku);
     if (nuevo) b.textContent = nuevo;
   }
 }
@@ -536,6 +537,7 @@ async function shopifyCheckout(cartItems, session=null) {
     .filter(i => i.shopifyVariantId)
     .map(i => ({ merchandiseId: i.shopifyVariantId, quantity: i.qty }));
   if (!lines.length) throw new Error('No items in cart.');
+  const pais = await paisDelVisitante();
 
   // Authenticated path: when the buyer is logged in, create the cart in the
   // Worker so it can attach the CAAPI access token (held server-side) as the
@@ -547,7 +549,7 @@ async function shopifyCheckout(cartItems, session=null) {
       const r = await fetch(`${WORKER_URL}?action=create-checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ session, lines }),
+        body: JSON.stringify({ session, lines, country: pais }),
       });
       const d = await r.json();
       if (r.ok && d.checkoutUrl) {
@@ -563,23 +565,11 @@ async function shopifyCheckout(cartItems, session=null) {
 
   // Guest path (anonymous buyer, or authenticated path fell through): create
   // the cart directly via the Storefront API, exactly as before.
-  // En la UE el carrito nace en el pais del visitante: el checkout abre ya con
-  // los precios de su mercado (IVA incluido), los mismos que vio en la tienda.
-  const pais = await paisDelVisitante();
-  const input = esUE(pais) ? { lines, buyerIdentity: { countryCode: pais } } : { lines };
-  const data = await shopifyQuery(
-    `mutation cartCreate($input: CartInput!) {
-      cartCreate(input: $input) {
-        cart { checkoutUrl }
-        userErrors { field message }
-      }
-    }`,
-    { input }
-  );
-  const errs = data.cartCreate?.userErrors;
-  if (errs?.length) throw new Error(errs.map(e => e.message).join(', '));
-  const rawUrl = data.cartCreate?.cart?.checkoutUrl;
-  if (!rawUrl) throw new Error('No checkoutUrl in response: ' + JSON.stringify(data));
+  // El carrito nace en el pais del selector, sea o no de la UE: el checkout abre
+  // en ese pais y no en el que Shopify deduzca de la IP (lib/carrito.mjs).
+  const { checkoutUrl: rawUrl, error } = await creaCarrito(shopifyQuery, { lines }, pais);
+  if (error) throw new Error(error);
+  if (!rawUrl) throw new Error('No checkoutUrl in response');
   window.open(rawUrl.replace('houseonly.store', 'checkout.houseonly.store'), '_blank');
 }
 
@@ -15818,7 +15808,7 @@ export default function App() {
   // pone al mismo (el HTML servido trae el de la UE).
   useEffect(() => {
     if (!selected?.price) return;
-    paisDelVisitante().then(c => { if (!esUE(c)) sincronizaJsonLd(selected.price); });
+    paisDelVisitante().then(c => { if (!esUE(c)) sincronizaJsonLd(selected.price, selected.catalog); });
   }, [selected]);
   const [filters,setFilters]             = useState({genre:null,sort:'newest',forthcoming:false,dnb:false});
   const [search,setSearch]               = useState('');
