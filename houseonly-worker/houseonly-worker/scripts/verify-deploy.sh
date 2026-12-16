@@ -59,8 +59,17 @@ esac
 # ── 1. ¿Existen todas las rutas? ─────────────────────────────────
 # No se miran codigos HTTP: enganan. mirror-audio con GET devuelve 200 porque
 # exige POST y cae al fallback de accion desconocida. Lo que se mira es si la
-# respuesta ES ese fallback: {"imageUrl":""} en GET, {"error":"Unknown action"}
+# respuesta ES ese fallback: {"imageUrl":"…"} en GET, {"error":"Unknown action"}
 # en POST. La accion de control existe para probar que el check sabe decir NO.
+#
+# La portada del GET puede venir vacia o no: el fallback es el buscador de
+# portadas con titulo y artista vacios, y Deezer contesta a esa busqueda con un
+# disco cualquiera (visto el 2026-12-14). Por eso vale cualquier respuesta cuya
+# unica clave sea imageUrl. No confunde a las rutas que solo son POST: tambien
+# caen ahi con GET, pero con POST no contestan "Unknown action".
+es_fallback_get() {
+  printf '%s' "$1" | grep -qE '^\{"imageUrl":"[^"]*"\}$'
+}
 RUTAS=(
   events-get events-put
   external-gaps external-get external-review-approve external-review-approve-bulk
@@ -77,7 +86,7 @@ for a in "${RUTAS[@]}"; do
   g=$(curl -s --max-time 25 -H "Authorization: Bearer $BS" "$URL/?action=$a")
   p=$(curl -s --max-time 25 -X POST -H "Authorization: Bearer $BS" \
         -H 'Content-Type: application/json' -d '{}' "$URL/?action=$a")
-  if [ "$g" = '{"imageUrl":""}' ] && [ "$p" = '{"error":"Unknown action"}' ]; then
+  if es_fallback_get "$g" && [ "$p" = '{"error":"Unknown action"}' ]; then
     if [ "$a" = "accion-de-control-que-no-existe" ]; then
       verde "✓ control: el check sabe detectar una ruta ausente"
     else
@@ -91,7 +100,7 @@ for a in "${RUTAS[@]}"; do
     fi
   fi
 done
-[ "$falta" -eq 0 ] && verde "✓ ${presentes}/21 rutas presentes" || rojo "✗ faltan ${falta}"
+[ "$falta" -eq 0 ] && verde "✓ ${presentes}/$((${#RUTAS[@]} - 1)) rutas presentes" || rojo "✗ rutas: ${falta} fallo(s), detalle arriba"
 
 # ── 2. mt-enrich de verdad ───────────────────────────────────────
 # MBH001/002 va a proposito: el catno con barra es el caso que mas cuesta.
