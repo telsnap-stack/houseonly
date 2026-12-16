@@ -2621,7 +2621,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
             <div style={{ fontSize:10, color:S.muted, lineHeight:1.5, margin:'-6px 0 12px' }}>{notaDelCarrito(paisResuelto || PAIS_POR_DEFECTO)}</div>
             {err&&<div style={{ fontSize:10, color:S.danger, marginBottom:10, lineHeight:1.5 }}>{err}</div>}
             <Btn ch={loading?'Creating Checkout…':'Checkout via Shopify'} onClick={handleCheckout} disabled={loading} full />
-            <div style={{ fontSize:8, color:S.muted, textAlign:'center', marginTop:8, letterSpacing:1.5 }}>CARD · PAYPAL · CRYPTO</div>
+            <div style={{ fontSize:8, color:S.muted, textAlign:'center', marginTop:8, letterSpacing:1.5 }}>CARD · PAYPAL · APPLE PAY</div>
           </div>
         )}
       </div>
