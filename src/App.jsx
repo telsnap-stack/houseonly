@@ -849,6 +849,24 @@ function recordToWishlistItem(r) {
   };
 }
 
+// El precio guardado en la wishlist es el del dia en que se añadio el disco.
+// Al abrirla se pide el precio de hoy (el del pais del visitante, como la
+// rejilla) en una sola consulta con alias. Devuelve { handle: "14.99" } solo
+// para los que Shopify conoce; un disco sin `shopifyHandle` se queda como esta.
+async function fetchPreciosWishlist(items) {
+  const con = items.filter(it => /^[a-z0-9][a-z0-9_-]*$/i.test(it.shopifyHandle || '')).slice(0, 100);
+  if (!con.length) return {};
+  const campos = con.map((it, i) =>
+    `p${i}: product(handle: "${it.shopifyHandle}") { variants(first:1) { edges { node { price { amount } } } } }`).join('\n');
+  const data = await shopifyQuery(`{ ${campos} }`);
+  const precios = {};
+  con.forEach((it, i) => {
+    const n = parseFloat(data?.[`p${i}`]?.variants?.edges?.[0]?.node?.price?.amount);
+    if (n > 0) precios[it.handle] = n.toFixed(2);
+  });
+  return precios;
+}
+
 // Un disco de la wishlist que no esta en la pagina cargada se pide a Shopify
 // por su handle REAL. `item.handle` es el slug (makeSlug) y Shopify no lo
 // conoce: buscarlo por ahi devolvia null y "+ Cart" no hacia nada. Los items
@@ -15795,6 +15813,19 @@ export default function App() {
 
   // Persist anonymous wishlist to localStorage on every change
   useEffect(()=>{ saveLocalWishlist(wishItems); }, [wishItems]);
+  // Precios de hoy al abrir la wishlist (los guardados pueden ser de antes de
+  // un cambio de precio). Solo cambia el estado si alguno difiere.
+  useEffect(() => {
+    if (!wishOpen || !wishItems.length) return;
+    let cancelled = false;
+    fetchPreciosWishlist(wishItems).then(precios => {
+      if (cancelled) return;
+      setWishItems(items => items.some(it => precios[it.handle] && precios[it.handle] !== it.price)
+        ? items.map(it => precios[it.handle] ? { ...it, price: precios[it.handle] } : it)
+        : items);
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [wishOpen]);
 
   // Reset Forthcoming to the default list view each time it's entered.
   useEffect(()=>{ if (filters.forthcoming) setForthcomingView('list'); }, [filters.forthcoming]);

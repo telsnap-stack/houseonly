@@ -57,10 +57,11 @@ Siguiente revisión posible: 23-12.
   móvil público. Sin hacer.
 - Recorrido de compra (ES): feed 14,99 = ficha 14,99 = checkout 14,99; envío
   7,87 "Correos de España con tracking (3-7 días)"; IVA incluido. Cuadra.
+- La wishlist guardaba el precio del día en que se añadió el disco (11,99
+  donde la ficha dice 14,99). Ahora pide el precio de hoy al abrirse
+  (`fetchPreciosWishlist`); los discos sin `shopifyHandle` no se refrescan.
 - El carrito decía "CARD · PAYPAL · CRYPTO" y el checkout no acepta cripto
   (tarjeta, Apple Pay, PayPal, Bizum, Klarna). Corregido en este PR.
 
 Sin arreglar:
 - El checkout dice "Ships next business day" y /shipping "1–3 business days".
-- La wishlist guarda el precio del día en que se añadió el disco: enseña
-  precios de antes del IVA (11,99 donde la ficha dice 14,99).
