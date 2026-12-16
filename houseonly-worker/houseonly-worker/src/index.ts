@@ -3389,6 +3389,8 @@ export default {
       // Despues de los de la UE, para no competir por el cupo de Shopify. El
       // error queda en meta:precios_divisa_last_run.
       ctx.waitUntil(precios.then(() => runPreciosDivisa(env, { apply: true })).catch(() => null));
+      // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
+      ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       ctx.waitUntil(
         Promise.all([precios, slugs]).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
