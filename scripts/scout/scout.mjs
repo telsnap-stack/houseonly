@@ -22,7 +22,7 @@ import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { huella, compara, sinCargar } from './filtro.mjs';
+import { huella, compara, comparaSelectores, sinCargar } from './filtro.mjs';
 
 const AQUI  = dirname(fileURLToPath(import.meta.url));
 const RAIZ  = join(AQUI, '..', '..');
@@ -104,9 +104,17 @@ const CRUDO = () => {
   document.querySelectorAll('[aria-label], [title]').forEach(el => { anota(el.getAttribute('aria-label')); anota(el.getAttribute('title')); });
   document.querySelectorAll('input[placeholder]').forEach(el => anota(el.getAttribute('placeholder')));
 
+  // Desplegables, para reconocer los de pais y moneda (selectoresDe, filtro.mjs).
+  const selects = [...document.querySelectorAll('select')].slice(0, 40).map(s => ({
+    opciones: [...s.options].slice(0, 300).map(o => ({ t: limpia(o.textContent).slice(0, 60), v: String(o.value).slice(0, 20) })),
+  }));
+  // Solo lo que se pulsa: el rotulo de un desplegable no es otro control.
+  const botones = [...document.querySelectorAll('button, [role="button"], summary, a')]
+    .flatMap(el => [limpia(el.textContent), limpia(el.getAttribute('aria-label'))]).filter(t => t && t.length <= 40);
+
   return {
     title: limpia(document.title).slice(0, 120),
-    forms, scripts, iframes,
+    forms, scripts, iframes, selects, botones: [...new Set(botones)],
     aria: [...aria], data: [...data], rutas: [...rutas], textos: [...textos],
   };
 };
@@ -310,6 +318,8 @@ for (const site of lista) {
     candidatos,
     // De las demas tiendas no importa lo que quitan; de la nuestra, si.
     desaparecidos: site.propia ? desaparecidos : [],
+    // Pais de envio y moneda: de todas, tambien si cambia o desaparece.
+    selectores: comparaSelectores(viejo, nuevo),
     // Para el juicio: lo que la tienda tenia antes y tiene ahora, por pagina.
     antes: viejo?.version === 2 ? viejo.paginas : null,
     ahora: nuevo.paginas,
