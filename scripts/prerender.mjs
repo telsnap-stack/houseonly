@@ -9,6 +9,8 @@
  * Also generates:
  *   - dist/sitemap.xml listing the homepage and every product URL
  *   - dist/robots.txt pointing to the sitemap
+ *   - dist/fichas.json: que disco tiene cada /products/<slug>/ (lo lee el feed
+ *     de Google del worker) y cuales se quedan sin pagina por slug repetido
  *
  * Uses the public Storefront API token (same as App.jsx).
  * Reads VITE_SHOPIFY_TOKEN from env if set, otherwise falls back to the public default.
@@ -17,7 +19,7 @@
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { descripcionDeProducto, cortesDelJson } from '../houseonly-worker/houseonly-worker/src/lib/html-text.mjs';
-import { makeSlug, artistaDeVendor, encabezadoFicha, h1Ficha, tituloFicha, metaDeTags, gtinDe, relacionadas, bloqueFichaHtml } from '../houseonly-worker/houseonly-worker/src/lib/ficha-seo.mjs';
+import { makeSlug, artistaDeVendor, encabezadoFicha, h1Ficha, tituloFicha, metaDeTags, gtinDe, relacionadas, bloqueFichaHtml, repartoDeFichas } from '../houseonly-worker/houseonly-worker/src/lib/ficha-seo.mjs';
 import { generoDeTags } from '../houseonly-worker/houseonly-worker/src/lib/genres.mjs';
 import { POLICY_PAGES, CONTACT_LINKS, BUSINESS, BUSINESS_LINE, HOME_TITLE, ABOUT_PAGE, TAX_NOTE, shippingDetailsLd, returnPolicyLd } from '../src/policies.mjs';
 import { GIFT_CARD, esTarjetaRegalo } from '../src/giftcard.mjs';
@@ -178,6 +180,7 @@ function parseProduct(node) {
     image: img?.url || '',
     slug: makeSlug(artist, title, catalog),
     handle: node.handle || '',
+    id: node.id || '',
   };
 }
 
@@ -187,6 +190,15 @@ function parseProduct(node) {
  */
 export function productosDelCatalogo(nodes) {
   return nodes.filter(n => !esTarjetaRegalo(n)).map(parseProduct).filter(p => p.title && p.slug);
+}
+
+/** dist/fichas.json: slug → handle del disco que tiene esa pagina. */
+export function renderFichas({ fichas, repetidas }, generado = new Date().toISOString()) {
+  return JSON.stringify({
+    generado,
+    fichas: Object.fromEntries([...fichas].map(([slug, p]) => [slug, p.handle])),
+    repetidas: repetidas.map(r => ({ slug: r.slug, ficha: r.ficha.handle, sinFicha: r.sinFicha.map(p => p.handle) })),
+  });
 }
 
 // ── HTML template ──────────────────────────────────────────────
@@ -534,14 +546,19 @@ async function main() {
   const template = getIndexTemplate();
 
   console.log('[prerender] Generating product pages...');
+  const reparto = repartoDeFichas(products);
   let written = 0;
-  for (const p of products) {
+  for (const p of reparto.fichas.values()) {
     const out = join(DIST_DIR, 'products', p.slug, 'index.html');
     mkdirSync(dirname(out), { recursive: true });
     writeFileSync(out, conPiePoliticas(renderProductHtml(template, p, relacionadas(p, products))));
     written++;
   }
   console.log(`[prerender] Wrote ${written} product pages`);
+  for (const r of reparto.repetidas) {
+    console.warn(`[prerender] ⚠ URL repetida /products/${r.slug}/: es de ${r.ficha.catalog}; sin ficha propia: ${r.sinFicha.map(p => p.catalog || p.handle).join(', ')}`);
+  }
+  writeFileSync(join(DIST_DIR, 'fichas.json'), renderFichas(reparto));
 
   // Las fichas de entidad NO pueden tumbar el build: si el worker no contesta,
   // se avisa y se sigue. Un despliegue sin paginas de artista es un problema

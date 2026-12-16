@@ -56,6 +56,30 @@ export function makeSlug(artist, title, catalog) {
   return slugify(catalog) || 'release';
 }
 
+/**
+ * De los discos que comparten slug (mismo artista y titulo, otra edicion), el
+ * que se queda la pagina: el de id de Shopify mas alto. Es el que ya ganaba
+ * cuando el prerender escribia uno encima de otro en el orden de Shopify.
+ * El prerender y el feed de Google usan esta misma regla.
+ * @template {{ slug: string, id: string }} P
+ * @param {P[]} productos
+ * @returns {{ fichas: Map<string, P>, repetidas: { slug: string, ficha: P, sinFicha: P[] }[] }}
+ */
+export function repartoDeFichas(productos) {
+  const num = id => BigInt(String(id || '').match(/\d+$/)?.[0] || 0);
+  /** @type {Map<string, P[]>} */
+  const grupos = new Map();
+  for (const p of productos) grupos.set(p.slug, [...(grupos.get(p.slug) || []), p]);
+  const fichas = new Map();
+  const repetidas = [];
+  for (const [slug, ps] of grupos) {
+    const ficha = ps.reduce((a, b) => (num(b.id) >= num(a.id) ? b : a));
+    fichas.set(slug, ficha);
+    if (ps.length > 1) repetidas.push({ slug, ficha, sinFicha: ps.filter(p => p !== ficha) });
+  }
+  return { fichas, repetidas };
+}
+
 // ── Titulo ──────────────────────────────────────────────────────
 
 /** "Artista – Titulo", o solo el titulo. El H1 y el `name` del JSON-LD. */
