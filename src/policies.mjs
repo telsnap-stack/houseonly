@@ -47,6 +47,69 @@ export const BUSINESS_LINE = `${BUSINESS.name} is operated by ${BUSINESS.legalNa
 export const TAX_NOTE = 'Prices for delivery in the EU include VAT. Orders shipped outside the EU are charged without VAT.';
 export const HOME_TITLE = 'House Only — Vinyl Record Store · House, Techno & Electro · Worldwide Shipping';
 
+// ── Envio y devoluciones en el JSON-LD de las fichas ────────────
+//
+// Search Console (2026-12-16) avisa de que al `offers` de las fichas le faltan
+// `shippingDetails` y `hasMerchantReturnPolicy`. El TEXTO de /shipping y
+// /returns sale de Shopify; estas cifras son la copia estructurada de lo mismo
+// y hay que cambiarlas A LA VEZ que las tarifas de Shopify (Settings →
+// Shipping and delivery) y que las dos politicas. Comprobado contra el perfil
+// de envio de Shopify y contra ?action=shop-policies el 2026-12-16.
+//
+// Solo la tarifa mas barata de cada zona y solo el primer tramo de peso (hasta
+// 0,675 kg, un disco): es lo que el checkout cobra por la ficha comprada sola.
+// Un disco que pese mas (2LP, caja) cae en otro tramo y no lleva
+// shippingDetails: mejor nada que una tarifa que el checkout no va a dar.
+// Resto del mundo (mas de 150 paises) no se enumera: Google pide los paises
+// uno a uno.
+const UE = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'SE'];
+export const SHIPPING_FIRST_TIER_KG = 0.675;
+/** Dias habiles de preparacion ("within 1–3 business days", /shipping y /about). */
+export const SHIPPING_HANDLING_DAYS = [1, 3];
+/** rate en EUR (España y UE, IVA incluido); transit en dias, como lo nombra el checkout. */
+export const SHIPPING_ZONES = [
+  { name: 'Spain',          countries: ['ES'],             rate: 7.87,  transit: [5, 15] },
+  { name: 'European Union', countries: UE,                 rate: 15.73, transit: [3, 5] },
+  { name: 'Rest of Europe', countries: ['GB', 'CH', 'NO'], rate: 13,    transit: [3, 5] },
+  { name: 'North America',  countries: ['US', 'CA'],       rate: 33,    transit: [15, 30] },
+];
+/** /returns: 14 dias desde la entrega, por correo, el envio de vuelta lo paga el cliente. */
+export const RETURN_DAYS = 14;
+
+const dias = ([minValue, maxValue]) => ({ '@type': 'QuantitativeValue', minValue, maxValue, unitCode: 'DAY' });
+
+/**
+ * `offers.shippingDetails`: un OfferShippingDetails por zona. Vacio si el disco
+ * pesa mas que el primer tramo. Un peso 0 (sin peso en Shopify) cuenta como
+ * primer tramo, igual que en el checkout.
+ * @param {number} pesoKg @returns {object[]}
+ */
+export function shippingDetailsLd(pesoKg = 0) {
+  if (!(Number(pesoKg) <= SHIPPING_FIRST_TIER_KG)) return [];
+  return SHIPPING_ZONES.map(z => ({
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: z.rate.toFixed(2), currency: 'EUR' },
+    shippingDestination: z.countries.map(c => ({ '@type': 'DefinedRegion', addressCountry: c })),
+    deliveryTime: {
+      '@type': 'ShippingDeliveryTime',
+      handlingTime: dias(SHIPPING_HANDLING_DAYS),
+      transitTime: dias(z.transit),
+    },
+  }));
+}
+
+/** `offers.hasMerchantReturnPolicy`, para los paises de SHIPPING_ZONES (Google admite hasta 50). */
+export function returnPolicyLd() {
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: SHIPPING_ZONES.flatMap(z => z.countries),
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: RETURN_DAYS,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+  };
+}
+
 // /about no sale de Shopify (no hay politica de ese tipo): el texto vive aqui.
 // Google ("Building trust with your customers") pide una pagina "about us" que
 // cuente quien es el negocio y como opera. Solo p, h2, a y strong, como las demas.

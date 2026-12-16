@@ -158,6 +158,26 @@ test('prerender: titulo, JSON-LD, ficha visible dentro de #root', () => {
   assert.equal(ld.name, 'Shawn Ward – Forward Motions EP');
   assert.equal(ld.gtin13, '4251804189613');
   assert.equal(ld.offers.itemCondition, 'https://schema.org/NewCondition');
+  // Envio y devoluciones (Search Console, Merchant listings).
+  assert.equal(ld.offers.shippingDetails.length, 4);
+  const es = ld.offers.shippingDetails[0];
+  assert.deepEqual(es.shippingDestination, [{ '@type': 'DefinedRegion', addressCountry: 'ES' }]);
+  assert.deepEqual(es.shippingRate, { '@type': 'MonetaryAmount', value: '7.87', currency: 'EUR' });
+  assert.deepEqual(es.deliveryTime.handlingTime, { '@type': 'QuantitativeValue', minValue: 1, maxValue: 3, unitCode: 'DAY' });
+  assert.equal(ld.offers.shippingDetails[1].shippingDestination.length, 26);
+  const dev = ld.offers.hasMerchantReturnPolicy;
+  assert.equal(dev.merchantReturnDays, 14);
+  assert.equal(dev.returnFees, 'https://schema.org/ReturnFeesCustomerResponsibility');
+  assert.ok(dev.applicableCountry.length <= 50 && dev.applicableCountry.includes('ES'));
+  // Un 2LP (otro tramo de peso), un agotado y un pre-order no anuncian tarifa; la devolucion si.
+  const variante = o => ({ variants: { edges: [{ node: { sku: 'FAR04', barcode: '', price: { amount: '20.99' }, quantityAvailable: 2, ...o } }] } });
+  const ldDe = n => JSON.parse(renderProductHtml(PLANTILLA, productosDelCatalogo([n])[0]).match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.equal(ldDe(nodo(variante({ weight: 450, weightUnit: 'GRAMS' }))).offers.shippingDetails.length, 4);
+  for (const n of [nodo(variante({ weight: 0.9, weightUnit: 'KILOGRAMS' })), nodo(variante({ quantityAvailable: 0 })), nodo({ tags: ['forthcoming', 'release:2027-01-15'] })]) {
+    const o = ldDe(n).offers;
+    assert.equal(o.shippingDetails, undefined);
+    assert.equal(o.hasMerchantReturnPolicy.merchantReturnDays, 14);
+  }
   // Dentro de #root y sin esconder.
   assert.ok(/<div id="root"><main[^>]*>/.test(html));
   assert.ok(!html.includes('-9999px'));
