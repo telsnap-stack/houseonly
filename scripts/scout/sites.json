@@ -1,5 +1,5 @@
 {
-  "_comment": "Tiendas que se vigilan cada semana. `listing` es una pagina de novedades: de ahi sale el primer enlace a ficha. `product` fija una ficha a mano cuando el listado no la da. `cart` cambia la URL del carrito (null: no se mira). `propia` es houseonly.store: se compara con las demas y se avisa si pierde algo. Las cuatro URLs de listado que daban 404 desde septiembre se arreglaron el 2026-10-19.",
+  "_comment": "Tiendas que se vigilan cada semana. `listing` es una pagina de novedades: de ahi sale el primer enlace a ficha. `product` fija una ficha a mano cuando el listado no la da. `cart` cambia la URL del carrito (null: no se mira). `propia` es houseonly.store: se compara con las demas y se avisa si pierde algo. `lista` dice cuando una pagina ha cargado de verdad: selectores que tienen que estar (`todas`; `product`, ademas, en la ficha) y el texto de rejilla vacia (`vacio`) que no puede estar; si no se cumple, la pagina sale como \"no se dejo ver\". Las cuatro URLs de listado que daban 404 desde septiembre se arreglaron el 2026-10-19.",
   "sites": [
     {
       "key": "houseonly",
@@ -7,7 +7,13 @@
       "propia": true,
       "home": "https://houseonly.store/",
       "listing": null,
-      "nota": "Nuestra web, con la misma huella: lo que ya tenemos se descarta y lo que desaparezca entre capturas sale en el informe."
+      "product": "https://houseonly.store/products/flabaire-change-of-scenery-ep/",
+      "lista": {
+        "todas": [".ho-rejilla a[href^='/products/']"],
+        "product": ["[data-ficha-seo]"],
+        "vacio": "No records found."
+      },
+      "nota": "Nuestra web, con la misma huella: lo que ya tenemos se descarta y lo que desaparezca entre capturas sale en el informe. La ficha es siempre la misma (HOUSEWAX040, con bloque \"More from\"): con el primer disco de la portada, el 2026-12-14 se compararon dos discos distintos y salio una falsa alarma."
     },
     {
       "key": "hhv",

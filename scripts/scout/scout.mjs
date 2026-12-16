@@ -22,7 +22,7 @@ import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { huella, compara } from './filtro.mjs';
+import { huella, compara, sinCargar } from './filtro.mjs';
 
 const AQUI  = dirname(fileURLToPath(import.meta.url));
 const RAIZ  = join(AQUI, '..', '..');
@@ -162,13 +162,43 @@ async function captura(page, key, nombre) {
  */
 const ES_RETO = /^(just a moment|checking your browser|verifying you are human|attention required|access denied|un momento)/i;
 
-async function miraPagina(page, url) {
+/**
+ * Espera a que la pagina este cargada de verdad, segun `lista` de sites.json, y
+ * a que el DOM deje de crecer (los enlaces relacionados de la ficha llegan
+ * despues). Devuelve el motivo si no llega, o null. Lo que se exige es que haya
+ * contenido, NO cada atributo: si un dia falta de verdad el bloque "More from",
+ * tiene que salir como desaparecido y no como pagina sin cargar.
+ */
+async function esperaLista(page, lista, nombre) {
+  const selectores = [...(lista.todas || []), ...(lista[nombre] || [])];
+  const mira = () => page.evaluate(({ selectores, vacio }) => ({
+    faltan: selectores.filter(s => !document.querySelector(s)),
+    vacia: !!vacio && document.body.innerText.includes(vacio),
+    nodos: document.querySelectorAll('*').length,
+  }), { selectores, vacio: lista.vacio || '' });
+
+  const tope = Date.now() + ESPERA;
+  let motivo = null, antes = -1, quietas = 0;
+  while (Date.now() < tope) {
+    const visto = await mira();
+    motivo = sinCargar(visto);
+    quietas = !motivo && visto.nodos === antes ? quietas + 1 : 0;
+    if (quietas >= 4) return null;             // 2 s sin cambios
+    antes = visto.nodos;
+    await page.waitForTimeout(500);
+  }
+  return motivo;                               // null: cargada, aunque no pare quieta
+}
+
+async function miraPagina(page, url, { lista = null, nombre = '' } = {}) {
   await page.goto(url, { waitUntil: 'domcontentloaded', timeout: ESPERA });
   await page.waitForTimeout(2000);
   const consent = await fueraElMuro(page);
   await page.waitForTimeout(1500);            // que arranque lo que carga tarde
+  const motivo = lista ? await esperaLista(page, lista, nombre) : null;
   const crudo = await page.evaluate(CRUDO);
   if (ES_RETO.test(crudo.title)) return { url, reto: crudo.title.slice(0, 40) };
+  if (motivo) return { url, motivo };
   return { consent, ...huella({ url: page.url(), ...crudo }) };
 }
 
@@ -196,8 +226,11 @@ async function visita(browser, site) {
     const fallo = msg => (opcional ? out.notas : out.errores).push(`${nombre}: ${msg}`);
     if (prohibido(reglas, url)) { fallo('robots.txt lo prohibe'); return false; }
     try {
-      const visto = await miraPagina(page, url);
+      const visto = await miraPagina(page, url, { lista: site.lista, nombre });
       if (visto.reto) { fallo(`reto de verificacion (${visto.reto}) — no se pasa por diseno`); return false; }
+      // Sin hidratar no hay huella: se conserva la anterior y sale en "No se
+      // dejaron ver", nunca como algo desaparecido.
+      if (visto.motivo) { fallo(visto.motivo); return false; }
       out.paginas[nombre] = visto;
       visto.shot = await captura(page, site.key, nombre);
       return true;
@@ -215,14 +248,15 @@ async function visita(browser, site) {
   const desde = site.listing
     ? ((await mira('listing', site.listing)) ? site.listing : null)
     : (out.paginas.home ? site.home : null);
-  if (desde) {
+  // La nuestra es fija: se mira aunque la portada no haya cargado.
+  if (desde || (site.propia && site.product)) {
     const ficha = site.product || (await primerDisco(page));
     if (!ficha) out.errores.push('product: no se encontro enlace a ficha de disco');
     else await mira('product', ficha);
   }
   // Carrito vacio: lo que la tienda ofrece antes de pagar (envios, notas,
   // regalos). Shopify lo prohibe en robots.txt y se respeta; no es un error.
-  if (site.cart !== null) await mira('cart', site.cart || new URL('/cart', site.home).href, { opcional: true });
+  if (site.cart !== null) await mira('cart', site.cart || new URL('/cart', site.home).href, { opcional: !site.propia });
 
   await page.close();
   return out;

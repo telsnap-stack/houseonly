@@ -1,7 +1,7 @@
 // node --test scripts/scout/filtro.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { huella, compara, funcionesDe, normForm, normRuta, normDataAttr } from './filtro.mjs';
+import { huella, compara, funcionesDe, normForm, normRuta, normDataAttr, sinCargar } from './filtro.mjs';
 
 const pag = (o = {}) => ({ url: 'https://x.test/', forms: [], scripts: [], iframes: [], aria: [], data: [], rutas: [], funciones: [], ...o });
 const v2 = (paginas, vistos, capturas = 1) => ({ version: 2, capturas, paginas, vistos });
@@ -92,4 +92,21 @@ test('desaparecidos: solo paginas vistas en las dos capturas', () => {
   const r = compara(v2(antes, vistosDe({ forms: ['/cart/add [id]', '/cart [note]'], scripts: ['fonts.googleapis.com'] })),
     { paginas: { product: pag({ scripts: ['fonts.googleapis.com'] }) } });
   assert.deepEqual(r.desaparecidos.map(c => `${c.pagina}:${c.valor}`), ['product:/cart/add [id]']);
+});
+
+test('desaparecidos: la ficha solo se compara con la del mismo disco (falsa alarma del 14-dic)', () => {
+  const ficha = (url, o) => ({ product: pag({ url, ...o }) });
+  const con = { data: ['data-ficha-seo', 'data-handle'], rutas: ['/about', '/products'] };
+  const sin = { data: ['data-ficha-seo'], rutas: ['/about'] };
+  const antes = v2(ficha('https://houseonly.store/products/various-artists-re-quest-vol-1-ep/', con), con, 7);
+  assert.deepEqual(compara(antes, { paginas: ficha('https://houseonly.store/products/delian-sound-secrets/', sin) }).desaparecidos, []);
+  // El mismo disco que pierde el bloque si es una perdida, con o sin parametros
+  const r = compara(antes, { paginas: ficha('https://houseonly.store/products/various-artists-re-quest-vol-1-ep?country=ES', sin) });
+  assert.deepEqual(r.desaparecidos.map(c => c.valor), ['data-handle', '/products']);
+});
+
+test('pagina sin cargar: rejilla vacia o sin enlaces no vale como captura', () => {
+  assert.match(sinCargar({ faltan: [], vacia: true }), /vacia/);
+  assert.match(sinCargar({ faltan: ['.ho-rejilla a'], vacia: false }), /falta \.ho-rejilla a/);
+  assert.equal(sinCargar({ faltan: [], vacia: false }), null);
 });
