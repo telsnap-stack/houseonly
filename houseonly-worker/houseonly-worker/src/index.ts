@@ -26,6 +26,8 @@ interface Env {
   WS_ZIPS_R2_PREFIX?: string;
   // '1' en staging: los precios de la UE nunca se escriben (misma tienda que prod).
   EU_PRICES_DRY?: string;
+  // Deploy Hook de Pages (secreto): rebuild diario de la web. Sin definir = no se pide.
+  PAGES_DEPLOY_HOOK?: string;
   // STOCK_LEDGER: registro de ?action=stock-add, compartido con staging.
   STOCK_LEDGER: KVNamespace;
   // ENTITIES: artistas y sellos canonicos. Diseño en docs/entities.md.
@@ -954,6 +956,7 @@ import { handleIgFeed, handleIgFeedAdd, handleIgFeedRemove } from './lib/ig-feed
 import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, handlePreorderUnlisted } from './lib/preorder-rejects';
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
+import { pideRebuild } from './lib/pages-rebuild';
 import { handleShopPolicies } from './lib/shop-policies';
 import { handleGenerosExtra, handleGenerosExtraRebuild, recalculaGenerosExtra } from './lib/generos-extra';
 import { handleWsZips } from './lib/ws-zips';
@@ -3370,8 +3373,11 @@ export default {
       // reciben su precio con IVA terminado en ,99 y el feed ya sale con el.
       // Si esa pasada falla, el feed se regenera igual (el error queda en
       // meta:eu_prices_last_run).
+      const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
+      // Con los precios ya puestos, el HTML estatico se reconstruye con ellos.
+      ctx.waitUntil(precios.then(() => pideRebuild(env)));
       ctx.waitUntil(
-        runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null).then(() => rebuildGoogleFeed(env)).then(
+        precios.then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
           (err) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),
