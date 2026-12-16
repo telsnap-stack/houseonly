@@ -18,7 +18,7 @@ import { parseDistributorEmail, parseDbhEmail, parseSubwaxEmail, rdHtmlToText, r
 import { parseTvOrderSignal, parseDbhOrder } from "../houseonly-worker/houseonly-worker/src/lib/order-signals.mjs";
 import { clasificaFilas, fechaCorta, DIAS_RECHAZO_TEMPORAL, indiceTienda, buscaEnTienda, esPedidoAntiguo, DIAS_PEDIDO_ANTIGUO } from "../houseonly-worker/houseonly-worker/src/lib/preorder-rechazos.mjs";
 import { clausulasDeSeccion, partesDeBusqueda } from "./catalogo.mjs";
-import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO } from "./pais.mjs";
+import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAIS_POR_DEFECTO, paisGuardado, guardaPais, opcionesDePais, urlSinPais, notaDelSelector, jsonLdConPrecio } from "./pais.mjs";
 import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
 import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
 import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
@@ -38,17 +38,20 @@ const SHOPIFY = {
   api:    '2024-01',
 };
 
-// Pais del visitante (src/pais.mjs): `?country=XX` de la URL, si no el trace de
-// Cloudflare, y si nada responde España. Se resuelve UNA vez por visita y todas
+// Pais del visitante (src/pais.mjs): `?country=XX` de la URL, si no el que
+// eligio en el selector "Ship to", si no el trace de Cloudflare, y si nada
+// responde España. Se resuelve UNA vez por visita y todas
 // las consultas de la Storefront API lo esperan: a un visitante de la UE Shopify
 // le da el precio de su mercado (IVA incluido); al resto, el precio base.
 let paisPromesa = null;
 let paisResuelto = '';
 function paisDelVisitante() {
   if (!paisPromesa) {
-    const deUrl = typeof window !== 'undefined' ? paisDeUrl(window.location.search) : '';
-    paisPromesa = (deUrl
-      ? Promise.resolve(deUrl)
+    const enNavegador = typeof window !== 'undefined';
+    const fijado = (enNavegador ? paisDeUrl(window.location.search) : '')
+      || (enNavegador ? paisGuardado(window.localStorage) : '');
+    paisPromesa = (fijado
+      ? Promise.resolve(fijado)
       : fetch('/cdn-cgi/trace', { cache: 'no-store', signal: AbortSignal.timeout(2500) })
           .then(r => (r.ok ? r.text() : ''))
           .then(t => paisDeTraza(t) || PAIS_POR_DEFECTO)
@@ -56,6 +59,50 @@ function paisDelVisitante() {
     ).then(c => { paisResuelto = c; return c; });
   }
   return paisPromesa;
+}
+
+// Selector "Ship to" (pie y carrito). El pais detectado es solo su valor por
+// defecto: el visitante lo ve y lo cambia, como en las tiendas grandes. Al
+// cambiarlo se guarda, se quita `?country=` de la URL (si no, mandaria la URL)
+// y se recarga: todos los precios de la pagina salen de consultas ya hechas con
+// el pais anterior.
+function ShipTo({ style }) {
+  const [pais, setPais] = useState(paisResuelto);
+  useEffect(() => { let vivo = true; paisDelVisitante().then(c => { if (vivo) setPais(c); }); return () => { vivo = false; }; }, []);
+  if (!pais) return null;
+  const { ue, fuera } = opcionesDePais(pais);
+  const elige = (e) => {
+    const nuevo = e.target.value;
+    if (!nuevo || nuevo === pais) return;
+    if (!guardaPais(window.localStorage, nuevo)) return;
+    window.location.replace(urlSinPais(window.location.href));
+  };
+  return (
+    <label style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:10, color:S.muted, letterSpacing:1, ...style }}>
+      <span style={{ textTransform:'uppercase', letterSpacing:1.5, fontSize:9 }}>Ship to</span>
+      <select value={pais} onChange={elige} aria-label="Ship to country"
+        style={{ background:'#080808', color:S.muted, colorScheme:'dark', border:`1px solid ${S.border}`, borderRadius:2, padding:'3px 6px', fontSize:10, letterSpacing:1, fontFamily:'inherit', maxWidth:170, cursor:'pointer' }}>
+        <optgroup label="European Union">
+          {ue.map(p => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
+        </optgroup>
+        <optgroup label="Rest of the world">
+          {fuera.map(p => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
+        </optgroup>
+      </select>
+      <span>· {notaDelSelector(pais)}</span>
+    </label>
+  );
+}
+
+// La ficha servida lleva en el JSON-LD el precio de la UE. Si al visitante se le
+// pinta otro (fuera de la UE: el precio base), el JSON-LD de la pagina montada
+// se pone al mismo, para que la pagina no diga dos precios.
+function sincronizaJsonLd(precio) {
+  if (typeof document === 'undefined') return;
+  for (const b of document.querySelectorAll('script[type="application/ld+json"]')) {
+    const nuevo = jsonLdConPrecio(b.textContent, precio);
+    if (nuevo) b.textContent = nuevo;
+  }
 }
 
 async function shopifyQuery(query, variables={}) {
@@ -2637,6 +2684,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
               <span style={{ fontSize:20, fontWeight:800, color:S.accent }}>€{total.toFixed(2)}</span>
             </div>
             <div style={{ fontSize:10, color:S.muted, lineHeight:1.5, margin:'-6px 0 12px' }}>{notaDelCarrito(paisResuelto || PAIS_POR_DEFECTO)}</div>
+            <ShipTo style={{ margin:'0 0 12px', flexWrap:'wrap' }} />
             {err&&<div style={{ fontSize:10, color:S.danger, marginBottom:10, lineHeight:1.5 }}>{err}</div>}
             <Btn ch={loading?'Creating Checkout…':'Checkout via Shopify'} onClick={handleCheckout} disabled={loading} full />
             <div style={{ fontSize:8, color:S.muted, textAlign:'center', marginTop:8, letterSpacing:1.5 }}>CARD · PAYPAL · APPLE PAY</div>
@@ -15766,6 +15814,12 @@ export default function App() {
   const [cart,setCart]                   = useState([]);
   const [cartOpen,setCartOpen]           = useState(false);
   const [selected,setSelected]           = useState(null);
+  // Fuera de la UE la ficha pinta el precio base: el JSON-LD de la pagina se
+  // pone al mismo (el HTML servido trae el de la UE).
+  useEffect(() => {
+    if (!selected?.price) return;
+    paisDelVisitante().then(c => { if (!esUE(c)) sincronizaJsonLd(selected.price); });
+  }, [selected]);
   const [filters,setFilters]             = useState({genre:null,sort:'newest',forthcoming:false,dnb:false});
   const [search,setSearch]               = useState('');
   const navMobile = useIsMobile(720); // drives the two-row mobile header layout
@@ -16416,6 +16470,7 @@ export default function App() {
         </nav>
         {/* Quien esta detras de la tienda, a la vista en todas las paginas
             (Merchant Center lo exige). Mismo texto que el pie prerenderizado. */}
+        <div style={{marginTop:14}}><ShipTo style={{ justifyContent:'center', flexWrap:'wrap' }} /></div>
         <p style={{fontSize:10,color:S.muted,lineHeight:1.7,margin:'14px auto 0',maxWidth:'70ch'}}>
           {BUSINESS.about}<br />
           {TAX_NOTE}<br />

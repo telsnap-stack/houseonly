@@ -1,7 +1,10 @@
 // npm test  (node --test)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAISES_UE } from './pais.mjs';
+import {
+  esUE, paisDeUrl, paisDeTraza, conContexto, notaDelCarrito, PAISES_UE,
+  PAIS_KEY, PAIS_OTRO, paisGuardado, guardaPais, nombreDePais, opcionesDePais, urlSinPais, notaDelSelector, jsonLdConPrecio,
+} from './pais.mjs';
 
 test('la UE son 27 paises, con España y sin Reino Unido, Suiza ni Noruega', () => {
   assert.equal(PAISES_UE.size, 27);
@@ -65,4 +68,59 @@ test('conContexto: no duplica la directiva ni toca lo que no entiende', () => {
 test('notaDelCarrito dice con IVA en la UE y sin IVA fuera', () => {
   assert.match(notaDelCarrito('ES'), /^Includes VAT/);
   assert.match(notaDelCarrito('US'), /No VAT/);
+});
+
+const almacen = (o = {}) => ({ getItem: (k) => (k in o ? o[k] : null), setItem: (k, v) => { o[k] = String(v); } });
+
+test('selector: el pais elegido se guarda y se lee limpio', () => {
+  const a = almacen();
+  assert.equal(paisGuardado(a), '');
+  assert.equal(guardaPais(a, 'us'), true);
+  assert.equal(paisGuardado(a), 'US');
+  assert.equal(guardaPais(a, 'Spain'), false);
+  assert.equal(paisGuardado(almacen({ [PAIS_KEY]: 'nope' })), '');
+  // Modo privado: el almacen lanza y no se rompe nada.
+  const roto = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); } };
+  assert.equal(paisGuardado(roto), '');
+  assert.equal(guardaPais(roto, 'ES'), false);
+  assert.equal(paisGuardado(null), '');
+});
+
+test('selector: 27 de la UE, los de fuera y "Other country"; el actual siempre sale', () => {
+  const o = opcionesDePais('ES');
+  assert.equal(o.ue.length, 27);
+  assert.ok(o.ue.some(p => p.codigo === 'ES' && p.nombre === 'Spain'));
+  assert.equal(o.fuera.at(-1).codigo, PAIS_OTRO);
+  assert.ok(o.fuera.some(p => p.codigo === 'US'));
+  assert.ok(!o.fuera.some(p => p.codigo === 'PE'));
+  assert.ok(opcionesDePais('pe').fuera.some(p => p.codigo === 'PE' && p.nombre === 'Peru'));
+  // Ningun pais sale en los dos grupos.
+  assert.ok(!o.fuera.some(p => esUE(p.codigo)));
+  assert.equal(nombreDePais(PAIS_OTRO), 'Other country');
+  assert.equal(esUE(PAIS_OTRO), false);
+});
+
+test('selector: al elegir pais se quita ?country= de la URL y se conserva el resto', () => {
+  assert.equal(urlSinPais('https://houseonly.store/products/x/?country=ES'), '/products/x/');
+  assert.equal(urlSinPais('https://houseonly.store/products/x/?utm=a&country=ES#t'), '/products/x/?utm=a#t');
+  assert.equal(urlSinPais('https://houseonly.store/'), '/');
+});
+
+test('selector: la nota dice si el precio lleva IVA', () => {
+  assert.equal(notaDelSelector('DE'), 'Prices include VAT');
+  assert.equal(notaDelSelector('US'), 'Prices without VAT');
+  assert.equal(notaDelSelector(PAIS_OTRO), 'Prices without VAT');
+});
+
+test('JSON-LD: el precio de la ficha montada es el que ve el visitante', () => {
+  const ld = JSON.stringify({ '@type': 'Product', sku: 'X', offers: { '@type': 'Offer', price: '16.99', priceCurrency: 'EUR' } });
+  const nuevo = JSON.parse(jsonLdConPrecio(ld, 13.99));
+  assert.equal(nuevo.offers.price, '13.99');
+  assert.equal(nuevo.offers.priceCurrency, 'EUR');
+  assert.equal(nuevo.sku, 'X');
+  // Mismo precio, otro tipo o precio invalido: no se toca.
+  assert.equal(jsonLdConPrecio(ld, '16.99'), null);
+  assert.equal(jsonLdConPrecio(JSON.stringify({ '@type': 'Organization' }), 13.99), null);
+  assert.equal(jsonLdConPrecio(ld, 0), null);
+  assert.equal(jsonLdConPrecio('no es json', 13.99), null);
 });
