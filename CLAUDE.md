@@ -70,7 +70,7 @@ solo timeout. Se resolvió sola en unas horas.
 | `generos-extra` · `generos-extra-rebuild` | GET/POST | Píldoras extra del desplegable de la rejilla: tags `genre:<x>` fuera de `genres.mjs` con 10+ discos activos, recalculados a diario (cron 0 6) en `meta:generos_extra`. GET público (1 h de caché); rebuild con Bearer. Ver `src/lib/generos-extra.ts`. |
 | `subwax-stock` · `subwax-refresh` · `subwax-order` | GET/POST/POST | Subwax Player (`/subwax/`): stocklist de la Google Sheet de Subwax (xlsx, `first_seen`, agotados), SoundCloud por oembed (30 por pasada), cruce con SKU de Shopify, libro de Order/Pre-order Forms; un Pre-order Form deja sus catnos como elegidos en la bandeja. `subwax-stock` trae en `solo_correo` los elegidos de la bandeja que la hoja no lista (2026-12-04). Refresco diario en `DAILY_CRON`. Ver `src/lib/subwax.ts` y `docs/sessions/2026-11-05-subwax-player.md`. |
 | `eu-prices-sync` · `webhook-shopify-product-update` | POST | Precio fijo del mercado UE (base × 1,21 al ,99 más cercano, `precioUE`). Lo ponen `products/create`, `products/update` (solo toca este precio) y la pasada diaria (tope 500). `eu-prices-sync`: Bearer, dry sin `&apply=1`. Staging nunca escribe (`EU_PRICES_DRY`). Ver `src/lib/eu-prices.ts`. |
-| `precios-divisa-sync` | POST | Precios fijos en USD y GBP al ,99 más cercano (base × cambio de Shopify, leído de la tarjeta regalo). Los ponen la pasada diaria y los webhooks de alta/cambio de precio; sin las listas "USD (,99)" y "GBP (,99)" en Shopify no hace nada. Bearer, calcula sin `&apply=1`; staging nunca escribe. Ver `src/lib/precios-divisa.ts`. |
+| `precios-divisa-sync` | POST | Precios fijos en USD y GBP al ,99 más cercano (base × cambio de Shopify, leído de la tarjeta regalo). Los ponen la pasada diaria y los webhooks de alta/cambio de precio; sin las listas "USD (,99)" y "GBP (,99)" en Shopify no hace nada. Bearer, calcula sin `&apply=1`; staging nunca escribe. Si la pasada falla o lleva 48 h sin correr, correo desde alerts@ (`precios-divisa-aviso.ts`, cron :41). No cambiar el nombre de las listas. Ver `src/lib/precios-divisa.ts` y `docs/sessions/2026-12-16-shopify-markets.md`. |
 | `ebay-mode` · `ebay-items` · `ebay-exclude` · `ebay-include` · `ebay-backfill` · `ebay-run` · `ebay-notify` | — | eBay, tercer canal: entrada automatica por `products/create`, interruptores propios, independientes de Discogs. Ver `docs/ebay.md`. |
 
 ## Scripts de operación (`houseonly-worker/houseonly-worker/scripts/`)
@@ -115,4 +115,4 @@ páginas Y APIs). Receta que funciona (detalle: sesión 2026-07-23):
 
 ## Bitácora (jornadas)
 
-Ver `docs/sessions/`. Última: `docs/sessions/2026-12-16-precios-usd-gbp.md`.
+Ver `docs/sessions/`. Última: `docs/sessions/2026-12-16-shopify-markets.md`.

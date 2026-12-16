@@ -1,0 +1,92 @@
+// Aviso por correo si la pasada diaria de precios en USD y GBP
+// (lib/precios-divisa.ts) falla o lleva mas de 48 h sin correr.
+//
+// Se mira cada hora desde el cron de la bandeja de escucha (:41) y NO desde el
+// cron diario: si el diario deja de correr, desde alli no avisaria nadie.
+//
+// Motivos:
+//   - la ultima pasada acabo con error;
+//   - lleva mas de 48 h sin correr (o se corto a medias: no deja resultado);
+//   - una lista que ya tenia precios no aparece en Shopify (borrada o con otro
+//     nombre): la pasada la salta sin error y los precios se quedarian viejos.
+//
+// Un correo al dia mientras siga mal. Va al mismo destinatario que los avisos
+// de Discogs (KV meta:sync_alert_to). La marca se pone DESPUES de que Resend
+// acepte el correo: si falla el envio, se reintenta a la hora siguiente.
+
+import type { EuPricesEnv } from './eu-prices';
+import { CAMBIO_KEY, PRECIOS_DIVISA_LAST_RUN_KEY } from './precios-divisa';
+
+export const SIN_CORRER_MS = 48 * 60 * 60 * 1000;
+export const AVISO_MARCA_KEY = 'alerted:precios-divisa';
+/** Desde cuando se vigila, por si todavia no ha corrido nunca. */
+export const VIGILADO_DESDE_KEY = 'precios_divisa:vigilado_desde';
+const MARCA_TTL = 24 * 60 * 60 - 10 * 60; // algo menos de un dia: el cron no es exacto
+const FROM = 'House Only <alerts@houseonly.store>';
+const REPLY_TO = 'no-reply@houseonly.store';
+
+type AvisoEnv = EuPricesEnv & { RESEND_API_KEY?: string };
+
+/** Que va mal, en frases para el correo; [] si todo va bien. */
+export function motivosDeAviso(last: any, cambios: Record<string, number> | null, desde: string, ahora: number): string[] {
+  const m: string[] = [];
+  const ultima = Date.parse(last?.at ?? desde);
+  if (!(ahora - ultima <= SIN_CORRER_MS)) {
+    m.push(last?.at ? `Lleva más de 48 horas sin correr. Última pasada: ${last.at}.` : 'No ha corrido nunca en las últimas 48 horas.');
+  }
+  if (last && last.ok === false) {
+    m.push(...[last.error, ...(last.errores || [])].filter(Boolean).slice(0, 5).map(e => `La última pasada falló: ${String(e).slice(0, 300)}`));
+    if (!m.length) m.push('La última pasada falló.');
+  }
+  if (last?.ok) for (const divisa of Object.keys(cambios || {})) {
+    if (!last.listas?.[divisa]?.existe) m.push(`No encuentro en Shopify la lista de precios "${divisa} (,99)": sus precios no se actualizan.`);
+  }
+  return m;
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Nunca lanza. */
+export async function avisaPreciosDivisa(env: AvisoEnv, ahora = Date.now()): Promise<{ motivos: string[]; enviado: boolean; error?: string }> {
+  const out = { motivos: [] as string[], enviado: false } as { motivos: string[]; enviado: boolean; error?: string };
+  if (env.EU_PRICES_DRY === '1') return out; // staging no escribe precios
+  try {
+    const [last, cambios, marca] = await Promise.all([
+      env.SYNC_STATE.get<any>(PRECIOS_DIVISA_LAST_RUN_KEY, 'json'),
+      env.SYNC_STATE.get<Record<string, number>>(CAMBIO_KEY, 'json'),
+      env.SYNC_STATE.get(AVISO_MARCA_KEY),
+    ]);
+    let desde = new Date(ahora).toISOString();
+    if (!last) {
+      const guardado = await env.SYNC_STATE.get(VIGILADO_DESDE_KEY);
+      if (guardado) desde = guardado;
+      else await env.SYNC_STATE.put(VIGILADO_DESDE_KEY, desde);
+    }
+    out.motivos = motivosDeAviso(last, cambios, desde, ahora);
+    if (!out.motivos.length) {
+      if (marca) await env.SYNC_STATE.delete(AVISO_MARCA_KEY); // arreglado: el proximo fallo avisa enseguida
+      return out;
+    }
+    if (marca) return out;
+    const to = ((await env.SYNC_STATE.get('meta:sync_alert_to')) || '').trim();
+    if (!to || !env.RESEND_API_KEY) throw new Error(to ? 'falta RESEND_API_KEY' : 'falta meta:sync_alert_to');
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.RESEND_API_KEY}` },
+      body: JSON.stringify({
+        from: FROM, to, reply_to: REPLY_TO,
+        subject: 'Precios USD/GBP: la pasada diaria no va bien',
+        html: `<div style="font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.45">`
+          + `<ul>${out.motivos.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`
+          + `<p>La tienda sigue vendiendo con los últimos precios fijos. Un correo al día mientras siga así.</p></div>`,
+      }),
+    });
+    if (!r.ok) throw new Error(`resend ${r.status}: ${(await r.text()).slice(0, 160)}`);
+    out.enviado = true;
+    await env.SYNC_STATE.put(AVISO_MARCA_KEY, new Date(ahora).toISOString(), { expirationTtl: MARCA_TTL });
+  } catch (e: any) {
+    out.error = e?.message || String(e);
+    console.error('aviso precios-divisa', JSON.stringify(out));
+  }
+  return out;
+}
