@@ -3383,8 +3383,6 @@ export default {
       // enlazan a la ficha definitiva de cada disco.
       const slugs = marcaSlugsRepetidos(env);
       const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
-      // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
-      ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       // Precios fijos en USD y GBP con el cambio de hoy (lib/precios-divisa.ts).
       // Despues de los de la UE, para no competir por el cupo de Shopify. El
       // error queda en meta:precios_divisa_last_run.
