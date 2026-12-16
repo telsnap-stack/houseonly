@@ -33,4 +33,5 @@ Simulado con el trace de Cloudflare en `loc=US`, en tres discos en venta:
   ejecutar JavaScript se ve el precio sin IVA (HOUSEWAX040: 13,99 contra 16,99).
 - La ayuda de Merchant Center (answer/6324371) dice: "Don't change the price of
   your product on your landing page based on a user's location. IP detection is
-  against our guidelines". La tienda lo hace desde el 10-12. Decisión pendiente.
+  against our guidelines". Decisión de Eduardo: el precio por país se queda, con
+  el selector "Ship to" a la vista (PR #252, `2026-12-16-selector-ship-to.md`).
