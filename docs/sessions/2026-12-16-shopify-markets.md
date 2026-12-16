@@ -7,7 +7,7 @@ Admin API con las mutaciones de abajo. Nada de esto depende de un deploy.
 |---|---|---|---|---|
 | European Union | 109266403712 | EUR | no | UE - IVA incluido (,99) (no se tocó) |
 | United States and Canada | 109266370944 | USD | no | USD (,99) |
-| Australia and New Zealand | 109266469248 | USD | **sí** | USD (,99) |
+| Australia and New Zealand | 109266469248 | USD | **sí** | ninguna |
 | Rest of the World | 109303136640 | USD | no | USD (,99) |
 | United Kingdom | 109266436480 | GBP | no | GBP (,99) |
 
@@ -47,17 +47,22 @@ Deshacer: `catalogUpdate(id: "gid://shopify/MarketCatalog/203651056000", input:
 (16,00 USD). No hace falta borrar las listas. **No cambiarles el nombre**: el
 worker las busca por "USD (,99)" y "GBP (,99)".
 
+Australia/NZ estuvo unas horas en el catálogo USD y salió el mismo día: con la
+moneda local nadie ve ahí el ,99 y solo añadía un segundo 2 % (ver 4). Deshacer:
+`catalogContextUpdate(catalogId: "gid://shopify/MarketCatalog/203651056000",
+contextsToAdd: { marketIds: ["gid://shopify/Market/109266469248"] })`.
+
 ## 4. Moneda local en Australia/NZ
 
 `marketUpdate(id: "gid://shopify/Market/109266469248", input: {
 currencySettings: { localCurrencies: true } })`. Deshacer: lo mismo con `false`
 (vuelven a USD).
 
-| | Fijo USD | AUD | NZD |
-|---|---|---|---|
-| HOUSEWAX040 | 14,99 | 24 | 29 |
-| FAT072 | 12,99 | 21 | 25 |
-| WAFFLESBXL002 | 18,99 | 31 | 37 |
+| | Con la lista USD (AUD / NZD) | Sin ella, como queda |
+|---|---|---|
+| HOUSEWAX040 | 24 / 29 | 24 / 29 |
+| FAT072 | 21 / 25 | 21 / 25 |
+| WAFFLESBXL002 | 31 / 37 | 29 / 35 |
 
 - **Redondeo**: siempre hacia arriba, a la unidad entera (53 precios base
   distintos, en AUD, NZD y USD).
@@ -65,7 +70,9 @@ currencySettings: { localCurrencies: true } })`. Deshacer: lo mismo con `false`
   Shopify la añade al convertirlo: WAFFLESBXL002 daría 30 AUD y 36 NZD con una
   comisión, y sale a 31 y 37. Sin precio fijo, solo una: 29 y 35.
 
-Pendiente del sí de Eduardo: US/Canadá y Rest of the World.
+Decidido por Eduardo: US/Canadá se queda sin moneda local, con la lista USD a ,99
+para los dos países. Rest of the World saldrá de la lista USD y tendrá moneda
+local si la primera pasada (17-12, 06:00 UTC) sale bien.
 
 ## Aviso por correo (`lib/precios-divisa-aviso.ts`)
 
