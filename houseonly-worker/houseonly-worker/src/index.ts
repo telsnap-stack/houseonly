@@ -959,6 +959,7 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
+import { avisaPreciosDivisa } from './lib/precios-divisa-aviso';
 import { creaCarrito } from './lib/carrito.mjs';
 import { marcaSlugsRepetidos } from './lib/slug-repetidos';
 import { handleShopPolicies } from './lib/shop-policies';
@@ -3417,6 +3418,9 @@ export default {
     // Ingesta de audio de los anuncios de RD/TV. Solo hace algo con
     // meta:listen_mode = live; el resultado queda en meta:listen_last_run.
     if (event.cron === LISTEN_CRON) {
+      // Correo si la pasada diaria de precios USD/GBP falla o no corre. Aqui y no en
+      // el cron diario, que es justo el que puede no correr.
+      ctx.waitUntil(avisaPreciosDivisa(env));
       // Tras la ingesta, una tanda de reintento de los ZIP grandes de antes del 10-11.
       ctx.waitUntil(runListenIngest(env).catch((err) => env.SYNC_STATE.put('meta:listen_last_run',
         JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })))
