@@ -42,3 +42,27 @@ hay que cambiar `SHIPPING_ZONES` a la vez.
   dentro de un país (`addressRegion`) en EE. UU., Australia y Japón, y códigos
   postales en Australia, Canadá y EE. UU. El marcado anuncia 7,87 € para todo
   ES; el checkout cobra 40 € en Las Palmas y Santa Cruz de Tenerife.
+
+## Auditoría para Merchant Center (16-12, tras el segundo rechazo)
+
+Google mantuvo la suspensión por Misrepresentation (revisión pedida el 10-12).
+Siguiente revisión posible: 23-12.
+
+- Merchant Center: envíos corregidos con las tarifas y plazos de Shopify
+  (Europe pasó de 16–33 a 4–8 días; política nueva "Rest of Europe" para NO, CH
+  y GB). Devoluciones ya cuadraban. Cerrada la cuenta duplicada "Telsnap S.L."
+  (5808794393), vacía y con la misma web.
+- Caso abierto con soporte de Google por el formulario de contacto.
+- Teléfono verificado en Merchant Center: Google lo pide; Eduardo no quiere su
+  móvil público. Sin hacer.
+- Recorrido de compra (ES): feed 14,99 = ficha 14,99 = checkout 14,99; envío
+  7,87 "Correos de España con tracking (3-7 días)"; IVA incluido. Cuadra.
+- La wishlist guardaba el precio del día en que se añadió el disco (11,99
+  donde la ficha dice 14,99). Ahora pide el precio de hoy al abrirse
+  (`fetchPreciosWishlist`); los discos sin `shopifyHandle` no se refrescan.
+- El carrito decía "CARD · PAYPAL · CRYPTO" y el checkout no acepta cripto
+  (tarjeta, Apple Pay, PayPal, Bizum, Klarna). Corregido en este PR.
+
+- El checkout decía "Ships next business day" y /shipping "1–3 business days".
+  En Shopify (Settings → Shipping and delivery → Delivery estimates) el
+  Fulfillment time pasó de "Next business day" a Custom, 3 business days.
