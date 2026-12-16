@@ -25,10 +25,14 @@ se enumera.
 **Son una copia a mano**: si cambian las tarifas en Shopify o las políticas,
 hay que cambiar `SHIPPING_ZONES` a la vez.
 
-## Pendiente de decidir (Eduardo)
+## Decidido (Eduardo, 16-12)
 
-- España: la tarifa de 7,87 € del checkout se llama "Correos de España no
-  Tracking (5-15 días)". `/shipping` dice "Spain: €7.87, 3–7 business days" y
-  "always with tracking". El JSON-LD usa lo del checkout (5–15 días). Hay que
-  dejar las tres cosas diciendo lo mismo.
+- España: el envío de 7,87 € va **con tracking, 3–7 días hábiles**, como dice
+  `/shipping`. El JSON-LD lo anuncia así.
+
+## Pendiente
+
+- En Shopify la tarifa de 7,87 € de España todavía se llama "Correos de España
+  no Tracking (5-15 días)" (cinco tramos de peso con ese nombre). Hay que
+  renombrarla para que el checkout diga lo mismo que `/shipping`.
 - Canarias tiene tarifa propia (40 €) y el JSON-LD anuncia 7,87 € para todo ES.

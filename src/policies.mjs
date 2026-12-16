@@ -66,9 +66,9 @@ const UE = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'G
 export const SHIPPING_FIRST_TIER_KG = 0.675;
 /** Dias habiles de preparacion ("within 1–3 business days", /shipping y /about). */
 export const SHIPPING_HANDLING_DAYS = [1, 3];
-/** rate en EUR (España y UE, IVA incluido); transit en dias, como lo nombra el checkout. */
+/** rate en EUR (España y UE, IVA incluido); transit en dias, como en /shipping. */
 export const SHIPPING_ZONES = [
-  { name: 'Spain',          countries: ['ES'],             rate: 7.87,  transit: [5, 15] },
+  { name: 'Spain',          countries: ['ES'],             rate: 7.87,  transit: [3, 7] },
   { name: 'European Union', countries: UE,                 rate: 15.73, transit: [3, 5] },
   { name: 'Rest of Europe', countries: ['GB', 'CH', 'NO'], rate: 13,    transit: [3, 5] },
   { name: 'North America',  countries: ['US', 'CA'],       rate: 33,    transit: [15, 30] },
