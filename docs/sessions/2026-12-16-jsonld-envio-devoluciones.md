@@ -30,9 +30,15 @@ hay que cambiar `SHIPPING_ZONES` a la vez.
 - España: el envío de 7,87 € va **con tracking, 3–7 días hábiles**, como dice
   `/shipping`. El JSON-LD lo anuncia así.
 
-## Pendiente
+## Hecho después del PR #245 (16-12)
 
-- En Shopify la tarifa de 7,87 € de España todavía se llama "Correos de España
-  no Tracking (5-15 días)" (cinco tramos de peso con ese nombre). Hay que
-  renombrarla para que el checkout diga lo mismo que `/shipping`.
-- Canarias tiene tarifa propia (40 €) y el JSON-LD anuncia 7,87 € para todo ES.
+- Shopify: los cinco tramos de la tarifa barata de España se llaman ahora
+  "Correos de España con tracking (3-7 días)" (antes "no Tracking (5-15
+  días)"). Precios y tramos de peso, sin cambios.
+- Canarias: línea nueva en la política de envío de Shopify ("Canary Islands —
+  from €40 · 2–4 business days plus customs"). Se editó desde el admin: la API
+  no tiene el scope `write_legal_policies`.
+- Canarias no va en el JSON-LD y no se puede poner: Google solo admite regiones
+  dentro de un país (`addressRegion`) en EE. UU., Australia y Japón, y códigos
+  postales en Australia, Canadá y EE. UU. El marcado anuncia 7,87 € para todo
+  ES; el checkout cobra 40 € en Las Palmas y Santa Cruz de Tenerife.
