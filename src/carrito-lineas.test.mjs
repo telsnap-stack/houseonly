@@ -20,3 +20,16 @@ test('el carrito cruza un cambio de pais una sola vez y sin precios', () => {
   guardaCarrito(roto, [{ handle: 'h', shopifyVariantId: 'v', qty: 1 }]);
   assert.deepEqual(sacaCarrito(roto), []);
 });
+
+test('tarjeta regalo: fuera del euro, sin "(€25)" y con el saldo aparte; en euros, como siempre', () => {
+  const tarjeta = { id: 'g', title: 'House Only Gift Card', isGiftCard: true };
+  const usd = lineaDeVariante(tarjeta, { id: 'v', option: '€25', price: 27.22, currency: 'USD' });
+  assert.equal(usd.title, 'House Only Gift Card');
+  assert.equal(usd.nota, 'Balance held in euros: €25.00');
+  const eur = lineaDeVariante(tarjeta, { id: 'v', option: '€25', price: 25, currency: 'EUR' });
+  assert.equal(eur.title, 'House Only Gift Card (€25)');
+  assert.equal(eur.nota, undefined);
+  const disco = lineaDeVariante({ id: 'd', title: 'EP' }, { id: 'v', option: 'Black', price: 15, currency: 'USD' });
+  assert.equal(disco.title, 'EP (Black)');
+  assert.equal(disco.nota, undefined);
+});

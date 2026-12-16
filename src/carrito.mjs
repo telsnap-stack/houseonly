@@ -1,4 +1,5 @@
 // Las lineas del carrito de la tienda (vive en memoria, src/App.jsx).
+import { saldoEnEuros } from './giftcard.mjs';
 
 /**
  * El registro que va al carrito. Con varias variantes (Black / Coloured, o los
@@ -7,10 +8,13 @@
  */
 export function lineaDeVariante(rec, v) {
   if (!v) return rec;
+  // Tarjeta regalo fuera del euro: "(€25)" junto a "$27.22" confunde.
+  const nota = saldoEnEuros(rec, v);
   return {
     ...rec, id: `${rec.id}::${v.id}`, shopifyVariantId: v.id,
     price: v.price, currency: v.currency, stock: v.stock,
-    title: `${rec.title} (${v.option})`, catalog: v.sku || rec.catalog,
+    title: nota ? rec.title : `${rec.title} (${v.option})`, catalog: v.sku || rec.catalog,
+    ...(nota && { nota }),
   };
 }
 
