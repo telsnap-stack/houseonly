@@ -138,6 +138,23 @@ export function normRuta(path) {
 /** data-v-3f2a1b (Vue), data-product-1234: nombres que cambian con el build o el disco. */
 export const normDataAttr = n => (/\d|[0-9a-f]{6,}/i.test(n.replace(/^data-/, '')) ? null : n.toLowerCase());
 
+/** La misma pagina, sin mirar parametros ni barra final. */
+const mismaUrl = (a, b) => {
+  const n = u => String(u || '').split(/[?#]/)[0].replace(/\/+$/, '');
+  return n(a) === n(b);
+};
+
+/**
+ * ¿Ha cargado la pagina? `lista` viene de sites.json; `visto` es lo que hay en
+ * la pagina: { faltan: [selectores ausentes], vacia: bool }. Devuelve el motivo
+ * por el que no vale la captura, o null si vale.
+ */
+export function sinCargar(visto) {
+  if (visto.vacia) return 'la rejilla salio vacia';
+  if (visto.faltan.length) return `sin cargar (falta ${visto.faltan.join(', ')})`;
+  return null;
+}
+
 const rutaDe = url => { try { return new URL(url).pathname; } catch { return ''; } };
 
 /** Lo crudo de la pagina → huella guardable. Sin un solo texto de catalogo. */
@@ -175,7 +192,9 @@ export function vistosDesdeV1(viejo) {
  * @returns { candidatos, desaparecidos, vistos, capturas }
  *   candidatos     lo que esta tienda ensena por primera vez
  *   desaparecidos  lo que estaba en la captura anterior y ya no (paginas
- *                  presentes en las dos); solo se informa de la web propia
+ *                  presentes en las dos, y la ficha solo si es el mismo disco:
+ *                  un sello con un solo disco no tiene "More from", y eso no es
+ *                  una perdida); solo se informa de la web propia
  */
 export function compara(viejo, nuevo) {
   const v2 = viejo?.version === 2;
@@ -210,6 +229,7 @@ export function compara(viejo, nuevo) {
     for (const pagina of PRIORIDAD) {
       const a = viejo.paginas?.[pagina], b = nuevo.paginas[pagina];
       if (!a || !b) continue;
+      if (pagina === 'product' && !mismaUrl(a.url, b.url)) continue;
       for (const tipo of TIPOS) {
         const ahora = new Set(b[tipo] || []);
         for (const valor of a[tipo] || []) {
