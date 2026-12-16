@@ -55,6 +55,7 @@ import {
 } from './discogs-skip';
 import { withdrawOnEbayForShopifyOrder, enqueueNewProductForEbay, type EbayFullEnv } from './ebay';
 import { fijaPreciosDeProducto } from './eu-prices';
+import { fijaDivisasDeProducto } from './precios-divisa';
 
 export const DISCOGS_USERNAME = 'houseonly';
 const SHOPIFY_ORDERS_CREATE_TOPIC = 'ORDERS_CREATE';
@@ -1806,9 +1807,9 @@ export async function handleProductCreateWebhook(
   if (!syncMode) {
     try { ebay = await enqueueNewProductForEbay(env as unknown as EbayFullEnv, body); }
     catch (e: any) { ebay = `error: ${e?.message || e}`; }
-    // Precio fijo de la UE (lib/eu-prices.ts): para cualquier origen, antes de
+    // Precio fijo de la UE (lib/eu-prices.ts), USD y GBP (precios-divisa.ts): para cualquier origen, antes de
     // los filtros de Discogs. En segundo plano y sin lanzar nunca.
-    ctx.waitUntil(fijaPreciosDeProducto(env, productId));
+    ctx.waitUntil(fijaPreciosDeProducto(env, productId).then(() => fijaDivisasDeProducto(env, productId)));
   }
 
   // 3. Idempotency lock (60s TTL — dedupes Shopify retries). Skipped in sync
