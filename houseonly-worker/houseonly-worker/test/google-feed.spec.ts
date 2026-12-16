@@ -257,19 +257,27 @@ describe("handlers", () => {
 	const nueva = producto({ id: "gid://shopify/Product/100", handle: "eb004", title: "7th Heaven" }, { sku: "EB004" });
 	const slug = "taron-trekka-7th-heaven";
 
-	it("slug repetido sin /fichas.json: entra solo el de id mas alto, en cualquier orden", async () => {
+	it("slug repetido sin /fichas.json: entra solo el de id mas bajo, en cualquier orden", async () => {
 		for (const orden of [[vieja, nueva], [nueva, vieja]]) {
 			pagina(...orden);
 			const b = await buildGoogleFeed(env as any);
-			expect(b).toMatchObject({ count: 1, fichas: "regla", saltados: { sin_ficha: 1 }, sin_ficha: [{ sku: "EB004T", slug, ficha_de: "eb004" }] });
-			expect(b.xml).toContain("<g:id>EB004</g:id>");
-			expect(b.xml).not.toContain("EB004T");
+			expect(b).toMatchObject({ count: 1, fichas: "regla", saltados: { sin_ficha: 1 }, sin_ficha: [{ sku: "EB004", slug, ficha_de: "eb004t" }] });
+			expect(b.xml).toContain("<g:id>EB004T</g:id>");
+			expect(b.xml).not.toContain("<g:id>EB004</g:id>");
 		}
 	});
 
 	it("la pagina es de un disco agotado: la otra edicion tampoco entra (ECHOSPACE 15-RE)", async () => {
-		pagina(vieja, producto({ id: "gid://shopify/Product/100", handle: "eb004", title: "7th Heaven" }, { sku: "EB004", inventoryQuantity: 0 }));
+		pagina(nueva, producto({ id: "gid://shopify/Product/99", handle: "eb004t", title: "7th Heaven" }, { sku: "EB004T", inventoryQuantity: 0 }));
 		expect(await buildGoogleFeed(env as any)).toMatchObject({ count: 0, saltados: { sin_ficha: 1, sin_stock: 1 } });
+	});
+
+	it("con el tag slug:catalogo entran los dos, cada uno con su enlace", async () => {
+		pagina({ ...vieja, tags: [...vieja.tags, "slug:catalogo"] }, nueva);
+		const b = await buildGoogleFeed(env as any);
+		expect(b).toMatchObject({ count: 2, sin_ficha: [] });
+		expect(b.xml).toContain(`/products/${slug}-eb004t/?country=ES`);
+		expect(b.xml).toContain(`/products/${slug}/?country=ES`);
 	});
 
 	it("con /fichas.json manda la web: fuera tambien lo que aun no tiene pagina", async () => {

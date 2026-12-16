@@ -178,7 +178,7 @@ function parseProduct(node) {
     pesoKg: pesoEnKg(v?.weight, v?.weightUnit),
     createdAt: node.createdAt || '',
     image: img?.url || '',
-    slug: makeSlug(artist, title, catalog),
+    slug: makeSlug(artist, title, catalog, tags),
     handle: node.handle || '',
     id: node.id || '',
   };

@@ -346,7 +346,7 @@ export async function annotate(env: FollowsEnv, nodes: any[]): Promise<IndexedPr
     out.push({
       id: n.id || '',
       handle: n.handle,
-      slug: makeReleaseSlug(vendor, n.title, v?.sku || n.handle),
+      slug: makeReleaseSlug(vendor, n.title, v?.sku || n.handle, tags),
       title: n.title,
       vendor,
       createdAt: n.createdAt,

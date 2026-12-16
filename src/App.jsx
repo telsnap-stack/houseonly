@@ -201,7 +201,7 @@ function parseProduct({ node }) {
     id: node.id, handle: node.handle || '', shopifyVariantId: v?.id, variants,
     title, artist, label,
     catalog, genre, year,
-    slug: makeSlug(artist, title, catalog),
+    slug: makeSlug(artist, title, catalog, tags),
     month: new Date().getMonth()+1,
     price: parseFloat(v?.price?.amount||18.99),
     stock: v?.quantityAvailable??10,
