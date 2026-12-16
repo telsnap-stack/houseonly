@@ -81,7 +81,7 @@ function ShipTo({ style }) {
     <label style={{ display:'inline-flex', alignItems:'center', gap:6, fontSize:10, color:S.muted, letterSpacing:1, ...style }}>
       <span style={{ textTransform:'uppercase', letterSpacing:1.5, fontSize:9 }}>Ship to</span>
       <select value={pais} onChange={elige} aria-label="Ship to country"
-        style={{ background:'transparent', color:S.text, border:`1px solid ${S.border}`, borderRadius:2, padding:'3px 6px', fontSize:10, fontFamily:'inherit', maxWidth:170 }}>
+        style={{ background:'#080808', color:S.muted, colorScheme:'dark', border:`1px solid ${S.border}`, borderRadius:2, padding:'3px 6px', fontSize:10, letterSpacing:1, fontFamily:'inherit', maxWidth:170, cursor:'pointer' }}>
         <optgroup label="European Union">
           {ue.map(p => <option key={p.codigo} value={p.codigo}>{p.nombre}</option>)}
         </optgroup>
