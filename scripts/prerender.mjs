@@ -19,7 +19,7 @@ import { dirname, join } from 'node:path';
 import { descripcionDeProducto, cortesDelJson } from '../houseonly-worker/houseonly-worker/src/lib/html-text.mjs';
 import { makeSlug, artistaDeVendor, encabezadoFicha, h1Ficha, tituloFicha, metaDeTags, gtinDe, relacionadas, bloqueFichaHtml } from '../houseonly-worker/houseonly-worker/src/lib/ficha-seo.mjs';
 import { generoDeTags } from '../houseonly-worker/houseonly-worker/src/lib/genres.mjs';
-import { POLICY_PAGES, CONTACT_LINKS, BUSINESS, BUSINESS_LINE, HOME_TITLE, ABOUT_PAGE, TAX_NOTE } from '../src/policies.mjs';
+import { POLICY_PAGES, CONTACT_LINKS, BUSINESS, BUSINESS_LINE, HOME_TITLE, ABOUT_PAGE, TAX_NOTE, shippingDetailsLd, returnPolicyLd } from '../src/policies.mjs';
 import { GIFT_CARD, esTarjetaRegalo } from '../src/giftcard.mjs';
 import { pathToFileURL } from 'node:url';
 
@@ -130,7 +130,7 @@ async function fetchAllProducts() {
         edges {
           node {
             id title vendor descriptionHtml tags handle isGiftCard productType createdAt
-            variants(first:1) { edges { node { sku barcode price { amount currencyCode } quantityAvailable } } }
+            variants(first:1) { edges { node { sku barcode weight weightUnit price { amount currencyCode } quantityAvailable } } }
             images(first:1) { edges { node { url } } }
           }
         }
@@ -142,6 +142,13 @@ async function fetchAllProducts() {
     cursor = pageInfo.endCursor;
   }
   return all;
+}
+
+/** El peso de la variante en kg (Storefront: weight + weightUnit). Sin peso, 0. */
+const A_KG = { KILOGRAMS: 1, GRAMS: 0.001, POUNDS: 0.45359237, OUNCES: 0.028349523125 };
+export function pesoEnKg(weight, unit) {
+  const w = Number(weight);
+  return Number.isFinite(w) && w > 0 ? w * (A_KG[unit] ?? 1) : 0;
 }
 
 // ── Parse product (mirror App.jsx parseProduct) ────────────────
@@ -166,6 +173,7 @@ function parseProduct(node) {
     descTracks: limpia.cortesDelTexto,
     forthcoming, releaseDate,
     gtin: gtinDe(v?.barcode),
+    pesoKg: pesoEnKg(v?.weight, v?.weightUnit),
     createdAt: node.createdAt || '',
     image: img?.url || '',
     slug: makeSlug(artist, title, catalog),
@@ -214,6 +222,7 @@ export function renderProductHtml(template, product, relacionados = []) {
 
 
   // JSON-LD Product schema
+  const envio = product.stock > 0 && !product.forthcoming ? shippingDetailsLd(product.pesoKg) : [];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -233,6 +242,9 @@ export function renderProductHtml(template, product, relacionados = []) {
         ? 'https://schema.org/InStock'
         : 'https://schema.org/OutOfStock',
       seller: { '@type': 'Organization', name: 'House Only' },
+      // Plazos y tarifas de un disco que sale ya: ni pre-orders ni agotados.
+      ...(envio.length ? { shippingDetails: envio } : {}),
+      hasMerchantReturnPolicy: returnPolicyLd(),
     },
   };
 
