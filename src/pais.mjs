@@ -172,15 +172,18 @@ export function notaDelSelector(pais) {
  * El precio del JSON-LD de una ficha, puesto al que ve el visitante. El HTML
  * servido lleva el precio de la UE (el del feed de Google, cuyos enlaces traen
  * `?country=ES`); a un visitante de fuera la app le pinta el precio base, y el
- * JSON-LD de la pagina ya montada no debe decir otro. Devuelve el JSON nuevo, o
- * null si no hay nada que cambiar.
+ * JSON-LD de la pagina ya montada no debe decir otro. Solo si el JSON-LD es del
+ * disco abierto (`sku`): al pasar de una ficha a otra sin recargar, el de la
+ * pagina sigue siendo el de la primera. Devuelve el JSON nuevo, o null si no hay
+ * nada que cambiar.
  */
-export function jsonLdConPrecio(texto, precio) {
+export function jsonLdConPrecio(texto, precio, sku) {
   const n = Number(precio);
   if (!(n > 0)) return null;
   try {
     const json = JSON.parse(texto || '{}');
     if (json?.['@type'] !== 'Product' || !json.offers || Array.isArray(json.offers)) return null;
+    if (String(json.sku || '').trim() !== String(sku || '').trim()) return null;
     const nuevo = n.toFixed(2);
     if (json.offers.price === nuevo) return null;
     json.offers.price = nuevo;
