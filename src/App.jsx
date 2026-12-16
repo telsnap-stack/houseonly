@@ -16193,6 +16193,7 @@ export default function App() {
 
   useEffect(()=>{
     setShopifyLoaded(false);
+    setShopifyErr('');
     fetchActivePage()
       .then(({ products, hasNextPage, endCursor })=>{
         setRecords(products);
@@ -16200,7 +16201,7 @@ export default function App() {
         setHasMore(hasNextPage);
         setCursor(endCursor);
       })
-      .catch(e=>{ setShopifyErr(e.message); setShopifyLoaded(true); });
+      .catch(e=>{ setShopifyErr(e.message || 'error'); setShopifyLoaded(true); });
   },[fetchActivePage]);
 
   const loadMore=async()=>{
@@ -16383,7 +16384,8 @@ export default function App() {
             })}
           </div>
         )}
-        {!filtered.length&&<div style={{textAlign:'center',color:S.muted,fontSize:12,padding:'60px 0'}}>No records found.</div>}
+        {/* "No records found." solo cuando Shopify ya ha contestado y no hay nada. */}
+        {!filtered.length&&<div style={{textAlign:'center',color:S.muted,fontSize:12,padding:'60px 0'}}>{!shopifyLoaded?'Loading records…':shopifyErr?'The catalogue could not be loaded. Please refresh the page.':'No records found.'}</div>}
         {hasMore&&(
           <div style={{textAlign:'center',marginTop:32}}>
             <button onClick={loadMore} disabled={loadingMore} style={{background:'none',border:`1px solid ${S.border}`,color:loadingMore?S.muted:S.text,cursor:loadingMore?'not-allowed':'pointer',fontSize:10,fontWeight:700,letterSpacing:2,textTransform:'uppercase',padding:'12px 32px',borderRadius:2}}>
