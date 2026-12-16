@@ -26,7 +26,7 @@ import { codigoTrabajoWs, urlBookmarkletWs } from "./wsBookmarklet.mjs";
 import { tvKey, parseTvInvoiceLines, tvEsDnb } from "./tvInvoice.mjs";
 import { indiceFichas, buscaDuplicado, duplicadosEnLote, prioridad as prioridadFuente } from "./duplicados.mjs";
 import { filasBloqueadas, bloqueoListen, esCsvDePruebas, resumenCarga, filasSinGenero } from "./preorder-listen.mjs";
-import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, portadaDe } from "./giftcard.mjs";
+import { GIFT_CARD, esTarjetaRegalo, sinTarjetas, esRutaTarjeta, importeDeVariante, saldoEnEuros, portadaDe } from "./giftcard.mjs";
 import { GENRES, generosDeSeccion, pildorasDeSeccion, genreTag, generoDeTags, resolveGenre, clasificaValor, tagGeneroLibre } from "../houseonly-worker/houseonly-worker/src/lib/genres.mjs";
 
 const S = {
@@ -2667,6 +2667,7 @@ function FichaTarjetaRegalo({ r, variants, selVariant, setVariantId, onAdd }) {
           ? <Btn ch="Add to Cart" onClick={onAdd} full />
           : <Btn ch={r.preview ? 'Preview only' : 'Unavailable'} disabled full />}
       </div>
+      {saldoEnEuros(r, selVariant) && <div style={{ fontSize:10, color:S.muted, marginTop:10 }}>{saldoEnEuros(r, selVariant)}</div>}
     </>
   );
 }
@@ -2697,7 +2698,7 @@ function CartDrawer({ cart, open, onClose, onRemove, onCheckout }) {
                 <div style={{ width:48, height:48, borderRadius:2, background:`linear-gradient(${item.g})`, backgroundImage:coverSrc(item.coverUrl)?`url(${coverSrc(item.coverUrl)})`:'none', backgroundSize:'cover', flexShrink:0 }} />
                 <div style={{ flex:1 }}>
                   <div style={{ fontSize:12, fontWeight:700, color:S.text }}>{item.title}</div>
-                  <div style={{ fontSize:10, color:S.muted }}>{item.artist}</div>
+                  <div style={{ fontSize:10, color:S.muted }}>{item.nota || item.artist}</div>
                   <div style={{ fontSize:11, color:S.accent, marginTop:2 }}>{precioDe(item)} × {item.qty}</div>
                 </div>
                 <button onClick={()=>onRemove(item.id)} style={{ background:'none', border:'none', color:S.muted, cursor:'pointer', fontSize:16, alignSelf:'flex-start' }}>×</button>
