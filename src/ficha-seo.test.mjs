@@ -238,12 +238,23 @@ test('sitemap: una URL por slug aunque dos discos lo compartan', () => {
   assert.equal((xml.match(/\/products\/fresh-and-low-wind-on-water\//g) || []).length, 1);
 });
 
-test('slug repetido: la pagina es del id mas alto y se avisa de los demas', () => {
+test('slug repetido: la pagina es del id mas bajo y se avisa de los demas', () => {
   const p = (id, handle, slug) => ({ id: `gid://shopify/Product/${id}`, handle, slug });
   // 9 < 10: se comparan como numeros, no como texto
   const r = repartoDeFichas([p(10, 'tlm035', 'best-of'), p(9, 'tlm025', 'best-of'), p(1, 'otro', 'otro')]);
-  assert.equal(r.fichas.get('best-of').handle, 'tlm035');
-  assert.deepEqual(r.repetidas.map(x => [x.slug, x.ficha.handle, x.sinFicha.map(y => y.handle)]), [['best-of', 'tlm035', ['tlm025']]]);
+  assert.equal(r.fichas.get('best-of').handle, 'tlm025');
+  assert.deepEqual(r.repetidas.map(x => [x.slug, x.ficha.handle, x.sinFicha.map(y => y.handle)]), [['best-of', 'tlm025', ['tlm035']]]);
   const j = JSON.parse(renderFichas(r, 't'));
-  assert.deepEqual(j, { generado: 't', fichas: { 'best-of': 'tlm035', otro: 'otro' }, repetidas: [{ slug: 'best-of', ficha: 'tlm035', sinFicha: ['tlm025'] }] });
+  assert.deepEqual(j, { generado: 't', fichas: { 'best-of': 'tlm025', otro: 'otro' }, repetidas: [{ slug: 'best-of', ficha: 'tlm025', sinFicha: ['tlm035'] }] });
+});
+
+test('tag slug:catalogo: el catalogo va al final del slug, solo con el tag', () => {
+  const tags = ['vinyl', 'slug:catalogo'];
+  assert.equal(makeSlug('Ten Lovers Music', 'Best Of Various', 'TLM025', tags), 'ten-lovers-music-best-of-various-tlm025');
+  assert.equal(makeSlug('CV313', 'FADING LIGHTS [REMASTERED]', 'ECHOSPACEDETROIT 15-RE', tags), 'cv313-fading-lights-remastered-echospacedetroit-15-re');
+  assert.equal(makeSlug('Ten Lovers Music', 'Best Of Various', 'TLM035', ['vinyl']), 'ten-lovers-music-best-of-various');
+  assert.equal(makeSlug('House Only', '', 'FS004', tags), 'fs004');
+  // El prerender lee el tag del producto
+  const [p] = productosDelCatalogo([{ id: 'gid://shopify/Product/1', title: 'Best Of Various', vendor: 'Ten Lovers Music', handle: 'tlm025', tags, descriptionHtml: '', variants: { edges: [{ node: { sku: 'TLM025' } }] }, images: { edges: [] } }]);
+  assert.equal(p.slug, 'ten-lovers-music-best-of-various-tlm025');
 });
