@@ -26,6 +26,8 @@ interface Env {
   WS_ZIPS_R2_PREFIX?: string;
   // '1' en staging: los precios de la UE nunca se escriben (misma tienda que prod).
   EU_PRICES_DRY?: string;
+  // Deploy Hook de Pages (secreto): rebuild diario de la web. Sin definir = no se pide.
+  PAGES_DEPLOY_HOOK?: string;
   // '1' en staging: el tag `slug:catalogo` nunca se escribe (misma tienda que prod).
   SLUG_TAGS_DRY?: string;
   // STOCK_LEDGER: registro de ?action=stock-add, compartido con staging.
@@ -958,6 +960,7 @@ import { handleIgFeed, handleIgFeedAdd, handleIgFeedRemove } from './lib/ig-feed
 import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, handlePreorderUnlisted } from './lib/preorder-rejects';
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
+import { pideRebuild } from './lib/pages-rebuild';
 import { handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
 import { avisaPreciosDivisa } from './lib/precios-divisa-aviso';
 import { creaCarrito } from './lib/carrito.mjs';
@@ -3384,6 +3387,8 @@ export default {
       // Despues de los de la UE, para no competir por el cupo de Shopify. El
       // error queda en meta:precios_divisa_last_run.
       ctx.waitUntil(precios.then(() => runPreciosDivisa(env, { apply: true })).catch(() => null));
+      // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
+      ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       ctx.waitUntil(
         Promise.all([precios, slugs]).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
