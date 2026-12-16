@@ -32,6 +32,7 @@
 // con `priceOverride` para que la factura de Discogs/eBay no cambie.
 
 import { shopifyAdminGraphQL, validateShopifyWebhookHmac, type ShopifyAdminEnv } from './shopify-admin';
+import { fijaDivisasDeProducto } from './precios-divisa';
 
 export interface EuPricesEnv extends ShopifyAdminEnv {
   SYNC_STATE: KVNamespace;
@@ -375,6 +376,6 @@ export async function handleProductUpdateWebhook(
     return json({ ok: true, product_id: id, reason: 'base price unchanged' });
   }
   if (new URL(request.url).searchParams.get('sync') === '1') return json(await fijaPreciosDeProducto(env, id));
-  ctx.waitUntil(fijaPreciosDeProducto(env, id));
+  ctx.waitUntil(fijaPreciosDeProducto(env, id).then(() => fijaDivisasDeProducto(env, id)));
   return json({ ok: true, product_id: id, queued: true });
 }

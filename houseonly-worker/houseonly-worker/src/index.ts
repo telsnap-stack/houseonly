@@ -961,6 +961,7 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { pideRebuild } from './lib/pages-rebuild';
+import { handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
 import { creaCarrito } from './lib/carrito.mjs';
 import { marcaSlugsRepetidos } from './lib/slug-repetidos';
 import { handleShopPolicies } from './lib/shop-policies';
@@ -1559,6 +1560,11 @@ export default {
     // lo tienen bien. Sin `&apply=1` solo cuenta. lib/eu-prices.ts.
     if (action === 'eu-prices-sync' && request.method === 'POST') {
       return await handleEuPricesSync(env, bearerAdminValido(request, env), url.searchParams.get('apply') === '1');
+    }
+
+    // Lo mismo en USD y GBP, al ,99 (lib/precios-divisa.ts). Sin apply, calcula.
+    if (action === 'precios-divisa-sync' && request.method === 'POST') {
+      return await handlePreciosDivisaSync(env, bearerAdminValido(request, env), url.searchParams.get('apply') === '1');
     }
 
     // ── SETS DESTACADOS (fase 7B) ───────────────────────────
@@ -3378,6 +3384,10 @@ export default {
       const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
       // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
       ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
+      // Precios fijos en USD y GBP con el cambio de hoy (lib/precios-divisa.ts).
+      // Despues de los de la UE, para no competir por el cupo de Shopify. El
+      // error queda en meta:precios_divisa_last_run.
+      ctx.waitUntil(precios.then(() => runPreciosDivisa(env, { apply: true })).catch(() => null));
       ctx.waitUntil(
         Promise.all([precios, slugs]).then(() => rebuildGoogleFeed(env)).then(
           (r) => env.SYNC_STATE.put('meta:google_feed_last_run', JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: true, ...r })),
