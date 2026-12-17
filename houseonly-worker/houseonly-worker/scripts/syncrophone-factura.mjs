@@ -164,6 +164,7 @@ async function buscaPorSku(token, sku) {
   const fallos = [];
   const otros = [];
   let audioOk = true;
+  let puedePublicar = true;
 
   // 0. Prueba de audio antes de crear nada: una pista por el worker.
   if (APPLY) {
@@ -206,8 +207,18 @@ async function buscaPorSku(token, sku) {
       const np = s.productSet.product;
       p = { ...np, variante: np.variants.nodes[0] };
       creado = true;
-      const pub = await gql(token, M_PUB, { id: p.id, input: PUBLICATIONS.map(publicationId => ({ publicationId })) });
-      if (pub.publishablePublish.userErrors.length) fallos.push(`${rel.sku}: publishablePublish ${JSON.stringify(pub.publishablePublish.userErrors)}`);
+      // La app no tiene write_publications (2026-12-17): sin ese permiso el disco
+      // se queda sin Online Store (Headless lo asigna Shopify solo) y se avisa al
+      // final. Es un borrador: no para la carga.
+      if (puedePublicar) {
+        try {
+          const pub = await gql(token, M_PUB, { id: p.id, input: PUBLICATIONS.map(publicationId => ({ publicationId })) });
+          if (pub.publishablePublish.userErrors.length) fallos.push(`${rel.sku}: publishablePublish ${JSON.stringify(pub.publishablePublish.userErrors)}`);
+        } catch (e) {
+          if (!/ACCESS_DENIED/.test(e.message)) throw e;
+          puedePublicar = false;
+        }
+      }
       await sleep(300);
     }
     rel._p = p;
@@ -270,6 +281,7 @@ async function buscaPorSku(token, sku) {
   }
 
   if (otros.length) console.log(`\n${otros.length} SKU ya en la tienda con otro origen (no tocados — decidir si suman stock):\n  ${otros.join('\n  ')}`);
+  if (!puedePublicar) console.log(`\nAVISO: la app no tiene el permiso write_publications. Falta asignar el canal Online Store a los discos con ${SOURCE_TAG} antes de activarlos.`);
   console.log(fallos.length ? `\n${fallos.length} FALLO(S):\n  ${fallos.join('\n  ')}` : '\nSin fallos.');
   process.exit(fallos.length ? 1 : 0);
 })();
