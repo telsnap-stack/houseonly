@@ -13,4 +13,7 @@ Cambios:
   el error y sigue con el lote siguiente. Los webhooks no esperan.
 - **Cron propio a las 06:30 UTC** (`DIVISA_CRON`). Se descartó dejarla la última
   de las 06:00: compartiría sus 15 minutos y dependería de que acaben las demás.
-- **Correo de aviso**: dice cuántos precios faltan, de cuántos y en qué lista.
+- **Correo de aviso**: dice cuántos precios faltan, de cuántos y en qué lista. No
+  se comprueba a las 06:41, con la pasada quizá en marcha: la primera
+  comprobación es a las 07:41. Una pasada nueva que falle avisa siempre, aunque
+  ya hubiera salido el correo de la anterior.

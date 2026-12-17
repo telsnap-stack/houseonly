@@ -10,7 +10,11 @@
 //   - una lista que ya tenia precios no aparece en Shopify (borrada o con otro
 //     nombre): la pasada la salta sin error y los precios se quedarian viejos.
 //
-// Un correo al dia mientras siga mal. Va al mismo destinatario que los avisos
+// De 06:30 a 07:30 UTC no se mira: la pasada (DIVISA_CRON, 15 minutos como
+// mucho) puede estar en marcha y en KV seguiria el resultado de la anterior. La
+// primera comprobacion tras cada pasada es la de las 07:41.
+//
+// Un correo al dia mientras siga mal, y otro si falla una pasada nueva. Va al mismo destinatario que los avisos
 // de Discogs (KV meta:sync_alert_to). La marca se pone DESPUES de que Resend
 // acepte el correo: si falla el envio, se reintenta a la hora siguiente.
 
@@ -24,6 +28,9 @@ export const VIGILADO_DESDE_KEY = 'precios_divisa:vigilado_desde';
 const MARCA_TTL = 24 * 60 * 60 - 10 * 60; // algo menos de un dia: el cron no es exacto
 const FROM = 'House Only <alerts@houseonly.store>';
 const REPLY_TO = 'no-reply@houseonly.store';
+
+/** ¿Puede estar la pasada en marcha? Va con DIVISA_CRON ('30 6 * * *'). */
+const enMarcha = (ahora: number) => { const d = new Date(ahora); const m = d.getUTCHours() * 60 + d.getUTCMinutes(); return m >= 390 && m < 450; };
 
 type AvisoEnv = EuPricesEnv & { RESEND_API_KEY?: string };
 
@@ -61,6 +68,7 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 export async function avisaPreciosDivisa(env: AvisoEnv, ahora = Date.now()): Promise<{ motivos: string[]; enviado: boolean; error?: string }> {
   const out = { motivos: [] as string[], enviado: false } as { motivos: string[]; enviado: boolean; error?: string };
   if (env.EU_PRICES_DRY === '1') return out; // staging no escribe precios
+  if (enMarcha(ahora)) return out;
   try {
     const [last, cambios, marca] = await Promise.all([
       env.SYNC_STATE.get<any>(PRECIOS_DIVISA_LAST_RUN_KEY, 'json'),
@@ -78,7 +86,8 @@ export async function avisaPreciosDivisa(env: AvisoEnv, ahora = Date.now()): Pro
       if (marca) await env.SYNC_STATE.delete(AVISO_MARCA_KEY); // arreglado: el proximo fallo avisa enseguida
       return out;
     }
-    if (marca) return out;
+    // Ya avisado, salvo que desde aquel correo haya fallado otra pasada.
+    if (marca && !(Date.parse(last?.at) > Date.parse(marca))) return out;
     const to = ((await env.SYNC_STATE.get('meta:sync_alert_to')) || '').trim();
     if (!to || !env.RESEND_API_KEY) throw new Error(to ? 'falta RESEND_API_KEY' : 'falta meta:sync_alert_to');
     const r = await fetch('https://api.resend.com/emails', {
