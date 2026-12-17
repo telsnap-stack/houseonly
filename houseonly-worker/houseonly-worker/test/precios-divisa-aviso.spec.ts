@@ -43,6 +43,13 @@ describe("aviso de la pasada de precios USD/GBP", () => {
 		await avisaPreciosDivisa(entorno(), AHORA);
 		expect(correos[1].html).toContain("GBP: el cambio salta");
 	});
+	it("dice cuantos precios faltan y en que lista (el caso del 2026-12-17)", async () => {
+		await pasada(1, { ok: false, errores: ["GBP: Throttled"], listas: {
+			USD: { existe: true, pendientes: 1945, escritos: 1945 }, GBP: { existe: true, pendientes: 1945, escritos: 1695 } } });
+		const { motivos } = await avisaPreciosDivisa(entorno(), AHORA);
+		expect(motivos).toEqual(['Lista "GBP (,99)": faltan 250 de 1945 precios por escribir (error de Shopify: Throttled).']);
+		expect(correos[0].html).toContain("faltan 250 de 1945");
+	});
 	it("una lista que ya tenia precios desaparece de Shopify", async () => {
 		await pasada(1, { ok: true, listas: { USD: { existe: true }, GBP: { existe: false } } });
 		expect((await avisaPreciosDivisa(entorno(), AHORA)).motivos).toHaveLength(1);
