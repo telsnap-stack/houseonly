@@ -1166,6 +1166,8 @@ const MIRROR_ALLOWED_HOSTS = new Set([
   'mcusercontent.com',   // Rubadub — Mailchimp sirve la funda bajo images/ o _compresseds/
   'triple-vision-assets.ams3.cdn.digitaloceanspaces.com',  // Triple Vision — su bucket
   'couch.inchbyinch.eu',  // Inch By Inch — portada y snippets mp3 de cada ficha (adjuntos publicos de su catalogo)
+  'play.syncrophone.fr',  // Syncrophone — snippets mp3 por pista de cada ficha (play.syncrophone.fr/syncro/<catno><cara>.mp3)
+  'www.syncrophone.fr',   // Syncrophone — portadas (/upload/image/…-grande.jpg), publicas sin sesion
   // gallery.mailchimp.com queda FUERA a proposito: ahi vive el logo de
   // cabecera de Rubadub, nunca una portada.
   // Add other distributor hosts here when needed:

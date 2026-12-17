@@ -49,7 +49,7 @@ solo timeout. Se resolvió sola en unas horas.
 ## Conceptos clave del Worker
 
 - **Tags de origen (`source:*`)** marcan de qué importador viene cada producto:
-  `source:dbh` (DBH), `source:tv` (Triple Vision), `source:subwax` (Subwax), `source:phantom` (Phantom), `source:inchbyinch` (Inch By Inch), etc. Reemplazan a los tags
+  `source:dbh` (DBH), `source:tv` (Triple Vision), `source:subwax` (Subwax), `source:phantom` (Phantom), `source:inchbyinch` (Inch By Inch), `source:syncrophone` (Syncrophone), etc. Reemplazan a los tags
   legacy sin prefijo.
 - **Sync Discogs (Fase 3.5)**: al crear un producto en Shopify, el webhook
   `webhook-shopify-product` corre el matcher de Discogs. Matches altos/por
@@ -83,6 +83,7 @@ ejecutar **dry-run por defecto**, flag explícito para aplicar.
 | `backfill-tv-auto.mjs` | Reenvía productos `source:tv` al webhook para meterlos en la cola de revisión Discogs. Reintenta en varias pasadas hasta que todos los SKU estén en cola. | `--send` |
 | `backfill-dj-auto.mjs` | Ídem para `source:dj` (pedido Deep Jungle 2026-07). Ejecutar tras desplegar el worker con `source:dj` en `ACCEPTED_SOURCE_TAGS`. | `--send` |
 | `inchbyinch-factura.mjs` | Completa una factura de Inch By Inch ya creada en Shopify: audio a R2 (`mirror-audio`), ficha con reproductor, libro de stock, llegada de lo ya en tienda y, con `--discogs`, cola de Discogs. Datos en `scripts/data/`. | `--apply` |
+| `syncrophone-factura.mjs` | Carga una factura de Syncrophone desde un JSON sacado de su web con la sesión de Eduardo (`scripts/data/syncrophone-*.json`): crea los borradores que falten (`productSet`), audio a R2 (`mirror-audio`), ficha con reproductor, libro de stock, llegada de lo ya en tienda y, con `--discogs`, cola de Discogs. | `--apply` |
 | `backfill-dbh-tag.mjs` | Renombra el tag legacy `dbh` → `source:dbh`. | `--commit` |
 | `migrate-*.mjs`, `register-products-create-webhook.mjs`, `diagnose-webhooks.mjs`, `test-product-webhook-signed.mjs` | Migración/registro/diagnóstico de webhooks. | ver cabecera |
 
@@ -115,4 +116,4 @@ páginas Y APIs). Receta que funciona (detalle: sesión 2026-07-23):
 
 ## Bitácora (jornadas)
 
-Ver `docs/sessions/`. Última: `docs/sessions/2026-12-16-shopify-markets.md`.
+Ver `docs/sessions/`. Última: `docs/sessions/2026-12-17-syncrophone.md`.
