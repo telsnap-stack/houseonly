@@ -43,6 +43,31 @@ describe("aviso de la pasada de precios USD/GBP", () => {
 		await avisaPreciosDivisa(entorno(), AHORA);
 		expect(correos[1].html).toContain("GBP: el cambio salta");
 	});
+	it("dice cuantos precios faltan y en que lista (el caso del 2026-12-17)", async () => {
+		await pasada(1, { ok: false, errores: ["GBP: Throttled"], listas: {
+			USD: { existe: true, pendientes: 1945, escritos: 1945 }, GBP: { existe: true, pendientes: 1945, escritos: 1695 } } });
+		const { motivos } = await avisaPreciosDivisa(entorno(), AHORA);
+		expect(motivos).toEqual(['Lista "GBP (,99)": faltan 250 de 1945 precios por escribir (error de Shopify: Throttled).']);
+		expect(correos[0].html).toContain("faltan 250 de 1945");
+	});
+	it("con la pasada de las 06:30 en marcha no avisa; si luego falla, avisa a las 07:41", async () => {
+		const d = (hhmm: string, dia = 20) => Date.parse(`2026-12-${dia}T${hhmm}:00Z`);
+		const guarda = (at: number, over: any) => KV.put(PRECIOS_DIVISA_LAST_RUN_KEY, JSON.stringify({ at: new Date(at).toISOString(), listas, ...over }));
+		// Ayer fallo y se aviso a media mañana: esa marca aun no ha caducado.
+		await guarda(d("06:30", 19), { ok: false, errores: ["GBP: ayer"] });
+		expect((await avisaPreciosDivisa(entorno(), d("09:41", 19))).enviado).toBe(true);
+		// Hoy a las 06:41 en KV sigue lo de ayer: nada, ni aunque la marca no estuviera.
+		const marca = (await KV.get(AVISO_MARCA_KEY))!;
+		await KV.delete(AVISO_MARCA_KEY);
+		expect((await avisaPreciosDivisa(entorno(), d("06:41"))).enviado).toBe(false);
+		await KV.put(AVISO_MARCA_KEY, marca);
+		// La de hoy acaba mal: correo en la comprobacion siguiente, y solo uno.
+		await guarda(d("06:30"), { ok: false, errores: ["GBP: hoy"] });
+		expect((await avisaPreciosDivisa(entorno(), d("07:41"))).enviado).toBe(true);
+		expect((await avisaPreciosDivisa(entorno(), d("08:41"))).enviado).toBe(false);
+		expect(correos).toHaveLength(2);
+		expect(correos[1].html).toContain("GBP: hoy");
+	});
 	it("una lista que ya tenia precios desaparece de Shopify", async () => {
 		await pasada(1, { ok: true, listas: { USD: { existe: true }, GBP: { existe: false } } });
 		expect((await avisaPreciosDivisa(entorno(), AHORA)).motivos).toHaveLength(1);
