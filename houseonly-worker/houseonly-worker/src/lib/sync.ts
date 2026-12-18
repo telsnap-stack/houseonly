@@ -2224,7 +2224,8 @@ function jsonResponse(data: any, status = 200): Response {
 // else (e.g. BOND12081 → BOND12081C) is reported with candidates and written
 // only if Eduardo approves that listing → SKU pair in the body. Existing keys
 // are never deleted, and a SKU already linked to ANOTHER listing is reported,
-// never overwritten.
+// never overwritten — unless that other listing is gone on Discogs (Sold or
+// deleted) and this one is For Sale: then the SKU moves to it (2026-12-18).
 //
 // Two more rules (2026-10-22):
 //   - A SOLD listing never creates or changes a mapping ('sold', report only).
@@ -2233,6 +2234,9 @@ function jsonResponse(data: any, status = 200): Response {
 //   - Two or more live listings resolving to the same SKU in one run are all
 //     'conflict': which one owns the SKU is a human call (VP014, RMCE021 had
 //     two live copies; SOULR055 had two different releases sharing a catno).
+
+// Most links to gone listings checked per inventory page (one Discogs call each).
+const RELINK_DEAD_CHECKS_PER_PAGE = 5;
 
 type RelinkOutcome = 'ok' | 'fix' | 'approved' | 'ambiguous' | 'unresolved' | 'conflict' | 'sold';
 
@@ -2323,6 +2327,30 @@ export async function relinkPage(
     liveBySku.set(sku, [...(liveBySku.get(sku) || []), l.id]);
   });
 
+  // A SKU linked to a listing that is gone (Sold, or deleted: 404) is re-pointed
+  // to the live one (2026-12-18: 41 SKUs still pointed at copies sold or
+  // deleted before a manual re-upload, so a web sale could not delist the live
+  // listing). One Discogs call per check, a few per page; at a 429 or any other
+  // failure the old link stays and the SKU is reported as a conflict.
+  const deadReason = new Map<number, string>();
+  let deadChecks = 0;
+  let deadBlocked = false;
+  const deadListing = async (id: number): Promise<boolean> => {
+    if (deadReason.has(id)) return true;
+    if (deadBlocked || deadChecks >= RELINK_DEAD_CHECKS_PER_PAGE) return false;
+    deadChecks++;
+    try {
+      const old = await getListing(env.DISCOGS_TOKEN, id);
+      if (old.status === 'Sold') { deadReason.set(id, 'sold'); return true; }
+      return false;
+    } catch (e: any) {
+      const msg = e?.message || String(e);
+      if (/\b404\b/.test(msg)) { deadReason.set(id, 'deleted'); return true; }
+      if (/\b429\b/.test(msg)) deadBlocked = true;
+      return false;
+    }
+  };
+
   for (const { l, cached, cands } of rows) {
     const approvedSku = approve[String(l.id)];
     let target: (typeof variants)[number] | undefined;
@@ -2363,13 +2391,19 @@ export async function relinkPage(
       } else if (siblings.length > 0) {
         outcome = 'conflict';
         hints = [{ sku: target.sku, other_live_listings: siblings, already_linked_to: current?.listing_id ?? null }];
-      } else if (current?.listing_id && current.listing_id !== l.id) {
+      } else if (current?.listing_id && current.listing_id !== l.id
+        && !(l.status === 'For Sale' && (await deadListing(current.listing_id)))) {
         outcome = 'conflict';
         hints = [{ sku: target.sku, already_linked_to: current.listing_id }];
-      } else if (commit) {
-        const now = new Date().toISOString();
-        await env.SYNC_STATE.put(`listing:${l.id}`, JSON.stringify({ sku: target.sku, status: l.status }));
-        await env.SYNC_STATE.put(`sku:${target.sku}`, JSON.stringify({ listing_id: l.id, status: l.status, synced_at: now }));
+      } else {
+        if (current?.listing_id && current.listing_id !== l.id) {
+          hints = [{ sku: target.sku, replaces: current.listing_id, was: deadReason.get(current.listing_id) }];
+        }
+        if (commit) {
+          const now = new Date().toISOString();
+          await env.SYNC_STATE.put(`listing:${l.id}`, JSON.stringify({ sku: target.sku, status: l.status }));
+          await env.SYNC_STATE.put(`sku:${target.sku}`, JSON.stringify({ listing_id: l.id, status: l.status, synced_at: now }));
+        }
       }
       if (l.status === 'For Sale' && target.inventoryQuantity !== null && target.inventoryQuantity <= 0) {
         noStock.push({ listing_id: l.id, sku: target.sku, stock: target.inventoryQuantity, title: target.title });

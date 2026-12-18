@@ -116,4 +116,4 @@ páginas Y APIs). Receta que funciona (detalle: sesión 2026-07-23):
 
 ## Bitácora (jornadas)
 
-Ver `docs/sessions/`. Última: `docs/sessions/2026-12-17-syncrophone.md`.
+Ver `docs/sessions/`. Última: `docs/sessions/2026-12-18-discogs-relist.md`.
