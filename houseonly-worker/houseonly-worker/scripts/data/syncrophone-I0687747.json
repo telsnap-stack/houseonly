@@ -1,0 +1,4249 @@
+{
+ "invoice": "I0687747",
+ "source": "syncrophone",
+ "audio_base": "https://play.syncrophone.fr/syncro/",
+ "ya_en_tienda": [
+  {
+   "sku": "JNR001",
+   "delta": 1
+  }
+ ],
+ "releases": [
+  {
+   "sku": "PHONOGRAMME77",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Jacksonville",
+   "title": "Nightcode EP [orange marbled vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/jacksonville---nightcode-ep-p-image-37149-grande.jpg",
+   "descriptionHtml": "<p>Nightcode EP finds UK deep-house craftsman Jacksonville in full control, lacing warm chords, swinging drums and basslines built for red-lit basements. Across \"Nightcode\", \"Ecstasy in Starlight\", \"Octobers in Love\" and \"Blind Spot\", he fuses classic Detroit/UK house textures with his own emotional, story-telling touch—timeless deep house for DJs who play past sunrise.</p>",
+   "tracks": [
+    {
+     "name": "A1 Nightcode",
+     "src": "phonogramme77a1.mp3"
+    },
+    {
+     "name": "A2 Ecstasy in Starlight",
+     "src": "phonogramme77a2.mp3"
+    },
+    {
+     "name": "B1 Octobers in love",
+     "src": "phonogramme77b1.mp3"
+    },
+    {
+     "name": "B2 Blind Spot",
+     "src": "phonogramme77b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-jacksonville-nightcode-ep-a5618.html"
+  },
+  {
+   "sku": "PHONOGEAR03",
+   "qty": 2,
+   "cost": "8.99",
+   "price": "15.99",
+   "weight": 0.5,
+   "vendor": "Janeret & Halo Varga",
+   "title": "The Tribute EP (Incl. Franco Cinelli Remix)",
+   "label": "Phonogear",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogear",
+    "genre:house",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/janeret---halo-varga--incl-franco-cinelli-remix---the-tribute-ep-p-image-36966-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Change",
+     "src": "phonogear03a1.mp3"
+    },
+    {
+     "name": "A2 Change (Franco Cinelli Remix)",
+     "src": "phonogear03a2.mp3"
+    },
+    {
+     "name": "B1 A Trip",
+     "src": "phonogear03b1.mp3"
+    },
+    {
+     "name": "B2 DC Experience",
+     "src": "phonogear03b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-janeret-halo-varga-incl-franco-cinelli-remix-the-tribute-ep-a5585.html"
+  },
+  {
+   "sku": "PHONOGRAMME75",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Byron The Aquarius",
+   "title": "The Actual Proof EP [white vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/byron-the-aquarius---the-actual-proof-ep-p-image-36964-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Bastard",
+     "src": "phonogramme75a1.mp3"
+    },
+    {
+     "name": "A2 Detroit S7",
+     "src": "phonogramme75a2.mp3"
+    },
+    {
+     "name": "B1 One More Drink In The Chi",
+     "src": "phonogramme75b1.mp3"
+    },
+    {
+     "name": "B2 Dedication To George Duke Part.2",
+     "src": "phonogramme75b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-byron-the-aquarius-the-actual-proof-ep-a5582.html"
+  },
+  {
+   "sku": "RUTI031",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "DJ Steaw & Gunnter",
+   "title": "The Story Continues EP",
+   "label": "Rutilance",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Rutilance",
+    "genre:house",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/dj-steaw---gunnter---the-story-continues-ep-p-image-37124-grande.png",
+   "descriptionHtml": "<p>The story continues...<br>Five years after \"Twentieth EP,\" the label bosses return for the label's 31st release.<br>A record comprised of one side each. DJ Steaw on side A and Gunnter on side B. This<br>record showcases all facets of both artists, 100% in keeping with the label's signature<br>sound. The record is powerful. Be prepared for the club effect…</p>",
+   "tracks": [
+    {
+     "name": "A1 Dat's Right",
+     "src": "ruti031a1.mp3"
+    },
+    {
+     "name": "A2 The Truth Is Out There",
+     "src": "ruti031a2.mp3"
+    },
+    {
+     "name": "B1 G Paradise !",
+     "src": "ruti031b1.mp3"
+    },
+    {
+     "name": "B2 Jazz",
+     "src": "ruti031b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-dj-steaw-gunnter-the-story-continues-ep-a5553.html"
+  },
+  {
+   "sku": "PHONOGRAMME74",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Satoshi Tomiie",
+   "title": "12B Dub Part.3 [colored vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Dub House",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/satoshi-tomiie---12b-dub-part3-p-image-37122-grande.jpg",
+   "descriptionHtml": "<p>Future-proof Satoshi Tomiie weapon for the floor – PHONOGRAMME brings smoked-out dub science, razor-cut drums and low-end pressure built for deep heads and long, locked-in sessions.</p>",
+   "tracks": [
+    {
+     "name": "A1 07 DuB",
+     "src": "phonogramme74a1.mp3"
+    },
+    {
+     "name": "A2 Sixth Floor Underground",
+     "src": "phonogramme74a2.mp3"
+    },
+    {
+     "name": "B1 48 Steps Deep",
+     "src": "phonogramme74b1.mp3"
+    },
+    {
+     "name": "B2 A36",
+     "src": "phonogramme74b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-satoshi-tomiie-12b-dub-part3-a5581.html"
+  },
+  {
+   "sku": "PHONOGEAR01",
+   "qty": 2,
+   "cost": "8.99",
+   "price": "15.99",
+   "weight": 0.5,
+   "vendor": "Nick Beringer",
+   "title": "One EP (Janeret Remix)",
+   "label": "Phonogear",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogear",
+    "genre:house",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/nick-beringer---one-ep-p-image-36668-grande.jpg",
+   "descriptionHtml": "<p>Nick Beringer drops One EP straight fire for the heads. Deep cuts, raw grooves, that Berlin vibe locked tight. Strictly floor-ready, no filler—just pure underground heat. First drop on Phonogramme's new sub-label, setting the tone heavy</p>",
+   "tracks": [
+    {
+     "name": "A1 Deeper Image",
+     "src": "phonogear01a1.mp3"
+    },
+    {
+     "name": "A2 Deeper Image (Janeret remix)",
+     "src": "phonogear01a2.mp3"
+    },
+    {
+     "name": "B1 Ease Yourself",
+     "src": "phonogear01b1.mp3"
+    },
+    {
+     "name": "B2 Move Ya",
+     "src": "phonogear01b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/nick-beringer-one-ep-janeret-remix-a5456.html"
+  },
+  {
+   "sku": "LAXCS2",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Byron The Aquarius",
+   "title": "Afrofuturism",
+   "label": "Skylax Classic Series",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax Classic Series",
+    "genre:house",
+    "Deep House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/byron-the-aquarius---afrofuturism-image-36651-grande.jpg",
+   "descriptionHtml": "<p>Following our acclaimed Chez Damier release, Skylax proudly welcomes back the brilliant Byron The Aquarius. A true craftsman from Alabama, Byron blends the spirit of Detroit's deep house with live jazz energy, echoing legends like Theo Parrish and Moodymann. This new EP, Afrofuturism, is a statement of intent: four deeply musical tracks rooted in soulful rhythm and cosmic funk. From the spiritual groove of the title track to the introspective dub of Sunday's Ain't The Same, this is Byron in top form — keys blazing, grooves flowing. With past releases on Sound Signature, Axis, Eglo, Apron, and Shall Not Fade, Byron's music continues to light up the underground from Detroit to Berlin. Artwork by H5 – the legendary studio behind visuals for Daft Punk, Air, and Vitalic. Whether you're a house head or jazz lover, Afrofuturism is a timeless piece for real dancers and dreamers. Strictly for the heads. Vinyl only. No repress. Skylax Records.</p>",
+   "tracks": [
+    {
+     "name": "A1",
+     "src": "laxcs2a1.mp3"
+    },
+    {
+     "name": "A2",
+     "src": "laxcs2a2.mp3"
+    },
+    {
+     "name": "B1",
+     "src": "laxcs2b1.mp3"
+    },
+    {
+     "name": "B2",
+     "src": "laxcs2b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-byron-the-aquarius-afrofuturism-a5445.html"
+  },
+  {
+   "sku": "PHONOGRAMME66",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Rick Wade, Gari Romalis, Vakula, Jacksonville",
+   "title": "Various Vol.2 [pink vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/rick-wade--gari-romalis--vakula--jacksonville--various-vol2-p-image-36631-grande.jpg",
+   "descriptionHtml": "<p>Detroit heat meets deep vibes. Rick Wade, Gari Romalis, Vakula &amp; Jacksonville bring raw cuts for smokey basements and sunrise dancefloors. No hype—just timeless groove.</p>",
+   "tracks": [
+    {
+     "name": "A1 Jacksonville - Minnaloushe",
+     "src": "phonogramme66a1.mp3"
+    },
+    {
+     "name": "A2 Vakula - Hausnya",
+     "src": "phonogramme66a2.mp3"
+    },
+    {
+     "name": "B1 Gari Romalis Electronix - Outta Control",
+     "src": "phonogramme66b1.mp3"
+    },
+    {
+     "name": "B2 Rick Wade - Heat Index",
+     "src": "phonogramme66b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/rick-wade-gari-romalis-vakula-jacksonville-various-vol2-a5438.html"
+  },
+  {
+   "sku": "PHONOGRAMME53",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Abacus",
+   "title": "Analog Trks Vol.1 (Reissue) [pink marbled vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/abacus---analog-trax-vol1-p-image-35741-grande.jpg",
+   "descriptionHtml": "<p>Phonogramme is thrilled to announce a special reissue of the iconic \"Analog Trks 1\" by Abacus including the original tracks with an exclusive instrumental version. Originally celebrated for its rich, analog sounds and deep, emotive grooves, this classic release is a cornerstone of house music. Abacus, also known as Austin Bascom, delivers timeless tracks that continue to resonate with both old and new fans alike. Don't miss this chance to own a piece of house music history, lovingly reissued by Phonogramme for a new generation of listeners.</p>",
+   "tracks": [
+    {
+     "name": "A1 We Cookin Now",
+     "src": "phonogramme53a1.mp3"
+    },
+    {
+     "name": "B1 Opinion Rated R",
+     "src": "phonogramme53b1.mp3"
+    },
+    {
+     "name": "B2 Black Thanxx (Instrumental)",
+     "src": "phonogramme53b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/abacus-analog-trks-vol1-reissue-a5079.html"
+  },
+  {
+   "sku": "JLS2",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Tom Carruthers / Byron The Aquarius / CN:VX / Floorfillers",
+   "title": "Jesus Loves Skylax #2",
+   "label": "Skylax",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax",
+    "genre:house",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/tom-carruthers---byron-the-aquarius---cn-vx---floorfillers---jesus-loves-skylax--2-p-image-37247-grande.jpg",
+   "descriptionHtml": "<p>JESUS LOVES SKYLAX #2<br>A divine transmission continues…</p><p>The signal never stopped — it just went deeper.</p><p>For the second chapter of JESUS LOVES SKYLAX, we return to the source: raw emotion, machine soul, and the sacred pulse of the underground. A continuation of the Todd Edwards spirit — not imitation, but devotion. On the A-side, Byron The Aquarius opens with \"House Music Was Good While It Lasted (Goodtimes)\" — a bittersweet sermon in sound. Dusty, looping, hypnotic — somewhere between lost tapes and eternal truth, echoing the soul of Detroit at its most intimate. UK craftsman Tom Carruthers follows with \"Crank Up\" — raw, skeletal, almost industrial in its tension. A direct lineage from early machine music, channeling the stark energy of Cabaret Voltaire through a house framework. No compromise. Just rhythm and intent.</p><p>Flip the record.</p><p>Blue Mondays deliver \"Warm Up For Ron Hardy (Disco Mix)\" — a fever dream built for the booth. Loose, emotional, and dangerously effective. A tribute not in name, but in spirit — the kind of record that lives between two worlds, where disco dissolves into house under strobe lights and sweat. Closing the EP, CNVX – \"L'Amour (Floorfillers Remix)\" hits with pure peak-time electricity. Acid lines twisting through the mix, driven and ecstatic — a modern weapon forged in the language of the underground. A direct nod to the timeless pressure of Floorfillers energy, built for dancers who still believe.</p><p>✝ JESUS LOVES SKYLAX ✝</p><p>He still does.</p>",
+   "tracks": [
+    {
+     "name": "A1 Byron The Aquarius - House Music was Good While it Lasted (Goodtimes)",
+     "src": "jls2a1.mp3"
+    },
+    {
+     "name": "A2 Tom Carruthers - Crank Up",
+     "src": "jls2a2.mp3"
+    },
+    {
+     "name": "B1 Blue Mondays - Warm up for Ron Hardy (disco mix)",
+     "src": "jls2b1.mp3"
+    },
+    {
+     "name": "B2 CNVX - L'Amour (Floorfillers Remix)",
+     "src": "jls2b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-tom-carruthers/byron-the-aquarius/cnvx/floorfillers-jesus-loves-skylax-a5639.html"
+  },
+  {
+   "sku": "LAX-SE10",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Tom Carruthers",
+   "title": "Deepline",
+   "label": "Skylax Special Edition",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax Special Edition",
+    "genre:house",
+    "Chicago House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/tom-carruthers---deepline-p-image-37147-grande.jpg",
+   "descriptionHtml": "<p>UK producer Tom Carruthers delivers another masterclass for Skylax, diving deeper into the DNA of house music with Deepline, a 5-track journey that connects the raw futurism of the late '80s to the deep innovations of the early '90s. Known for his MPC-driven grooves on L.I.E.S., Clone Jack For Daze and Craigie Knowes, Carruthers has become a true guardian of machine funk — always stripped down, always pure. The title track Deepline captures the very essence of house, hypnotic and driving, right at the crossroads of 80s machine funk and early 90s deepness, a timeless groove that feels like the missing link. Dream 12 unfolds as lush and atmospheric, with pads that instantly recall the golden era of early 90s deep house, a reverie made for afterhours and smoke-filled basements. Experience stands as a raw reminder of the four pillars of house — drum machines, bass, minimalism and repetition — metallic, stripped, relentless, pure underground. On the flip, Fantasy explodes with wild energy, channeling the raw spirit of Trax Records and Armando, dirty and direct, a weapon for uncompromising dancefloors. Finally, Folx closes the record with a cosmic edge, its tough jackin' drums colliding with spacey synth touches to create a bridge between Chicago basements and interstellar dancefloors. Once again, the visual identity is entrusted to the iconic H5 studio (Daft Punk, YSL, Logorama), whose bold modernist artwork perfectly mirrors Carruthers' stripped yet futuristic vision. Vinyl only. No digital. No compromise.</p>",
+   "tracks": [
+    {
+     "name": "A1 Deepline",
+     "src": "lax-se10a1.mp3"
+    },
+    {
+     "name": "A2 Dream 12",
+     "src": "lax-se10a2.mp3"
+    },
+    {
+     "name": "A3 Experience",
+     "src": "lax-se10a3.mp3"
+    },
+    {
+     "name": "B1 Fantasy",
+     "src": "lax-se10b1.mp3"
+    },
+    {
+     "name": "B2 Folx",
+     "src": "lax-se10b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-tom-carruthers-deepline-a5472.html"
+  },
+  {
+   "sku": "TEL055",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Post Office Vol.6 Part 1",
+   "label": "Telegraph",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Telegraph",
+    "genre:house",
+    "Minimal",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/post-office-vol6---part-1---h2h--chez-damier---ben-vedren---john-thomas---barbara-goes--tom-ellis---p-image-36864-grande.jpg",
+   "descriptionHtml": "<p>Launched in 2000, Post Office quickly became a landmark compilation series, featuring artists such as Ricardo Villalobos, Daniel Bell, Robert Hood, Dimbiman, Matthew Dear, Seth Troxler, Craig Richards, Losoul, Ark, Mr Oizo and many more. Each new edition stands as both a milestone in Logistic Records' story and a forward-looking vision of the global electronic scene.</p>",
+   "tracks": [
+    {
+     "name": "A1 Bárbara Goes – Carta Minha",
+     "src": "tel055a1.mp3"
+    },
+    {
+     "name": "A2 H2H – Italium",
+     "src": "tel055a2.mp3"
+    },
+    {
+     "name": "B1 Tom Ellis – High Density",
+     "src": "tel055b1.mp3"
+    },
+    {
+     "name": "B2 Dave Aju – Paletas",
+     "src": "tel055b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-post-office-vol6-part-1-h2h-chez-damier-ben-vedren-john-thomas-barbara-goes-tom-ellis-dave-aju-a5521.html"
+  },
+  {
+   "sku": "APRH008",
+   "qty": 2,
+   "cost": "8.99",
+   "price": "15.99",
+   "weight": 0.5,
+   "vendor": "Nephews, ICTV & DimSum",
+   "title": "Love Ensemble II (incl Giorgio Maulini and Trent Voyage remixes)",
+   "label": "Addictive Pleasure Real Healing",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Addictive Pleasure Real Healing",
+    "genre:house",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/nephews--ictv---dimsum--incl-giorgio-maulini-and-trent-voyage-remixes----aprh008-p-image-35872-grande.jpg",
+   "descriptionHtml": "<p>Love Ensemble Quatuor is back with a fresh release that redefines their vibe.</p><p>Half a decade later, the crew of ICTV, Nephews, and DimSum return under their solo aliases with a slick new record. This German-Swiss-Lebanese connection known for blending their respective styles, builds on the success of their first EP, while taking their sound into a new direction.</p><p>Side A kicks off with \"Midnight Mirage,\" a smooth, melodic track that mixes tight percussion, soft chords, and a rolling bassline – perfect for easing into a set. \"Love Ensemble Theme\" follows with deeper beats and rhythms that show the seamless chemistry between the four producers.</p><p>On the B-Side , \"Elevated Workout\" ramps up the energy with a punchy, club-ready vibe, packed with whistles, sound effects, and a nod to '90s rave energy. It's been tested on the floor and gets the crowd moving every time.</p><p>To top it up, two remixes round out the record: Irish Hitmaker Trent Voyage delivers a hard-hitting take on \"Elevated Workout,\" while Venezuelan Swiss based producer Giorgio Maulini gives \"Love Ensemble Theme\" a unique breakbeat twist, adding more flavor to the release.</p><p>Credits : All tracks written and produced in Milmersdorf 2023 by Kevin Aoun, Tim Kerinnis, Christoph Muhl &amp; Dimitri Ambrosetti Additional Remixes by Giorgio Mauline and Colm Mullaly Mastered by DJ Steaw Distributed by Syncrophone Made in France Artwork by James Reka - Reka One</p>",
+   "tracks": [
+    {
+     "name": "A1 Midnight Mirage (6min35)",
+     "src": "aprh008a1.mp3"
+    },
+    {
+     "name": "A2 Love Ensemble Theme (6:19)",
+     "src": "aprh008a2.mp3"
+    },
+    {
+     "name": "B1 Love Ensemble Theme (Giorgio Maulini Remix) (6:31)",
+     "src": "aprh008b1.mp3"
+    },
+    {
+     "name": "B2 Elevated Workout (6:14)",
+     "src": "aprh008b2.mp3"
+    },
+    {
+     "name": "B3 Elevated Workout (Trent Voyage Remix) (5:06)",
+     "src": "aprh008b3.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/nephews-ictv-dimsumincl-giorgio-maulini-and-trent-voyage-remixes-love-ensemble-ii-a5130.html"
+  },
+  {
+   "sku": "LAX12INCH103",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Nail",
+   "title": "More Time",
+   "label": "Skylax 12INCH",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax 12INCH",
+    "genre:house",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/nail---more-time-p-image-36284-grande.jpg",
+   "descriptionHtml": "<p>Nail Tolliday is a legendary figure in the UK electronic music scene, hailing from Nottingham, having founded the influential Velocet and 89:GHOST labels, and currently running the *In The Dance* label, Tolliday has played an integral role in shaping the sound of underground dance music, with a career that dates back to the early 90s, his impeccable reputation spans across a wealth of releases on renowned labels such as Classic, Robsoul, and many others, his discography is nothing short of extensive, earning him praise from some of the most respected figures in the electronic music world, including Andrew Weatherall, Colin Faver, Fred Everything, and Danny Howells, beyond his solo work, Nail Tolliday was also part of the iconic group Bent, and in a further testament to his versatility, he has produced multiple tracks for the globally celebrated Sleaford Mods, his sound evokes the essence of classic house and disco from the early 90s, reminiscent of the pioneering works of DJ Sneak, Romanthony, and others who defined the era's vibrant dance scene, this latest EP is a masterclass in the golden era of dance music, seamlessly blending early house vibes with sultry, disco-infused grooves, it exudes a timeless, classy funk that will captivate any dancefloor, the EP as a whole feels like a cohesive journey through Tolliday's rich musical influences, while also carving out its own identity in the modern dance music landscape, each track on the EP is an essential offering, &amp;laquo; Shakey &amp;raquo; delivers a funky, infectious rhythm that immediately commands attention, the bassline grooves effortlessly, while the vocal snippets add an extra layer of depth, creating an instant floor-filler, &amp;laquo; Oh Well &amp;raquo; takes a more melodic turn, with smooth chords and a sophisticated vibe, making it perfect for those late-night moments when the energy is just right, &amp;laquo; All I Want &amp;raquo; is pure house magic, with soulful, driving percussion and a hypnotic vocal that brings everything together in a silky, irresistible package, &amp;laquo; Starz &amp;raquo; brings an upbeat, celebratory feel, packed with infectious melodies and a buoyant energy that's impossible to ignore, &amp;laquo; Feel Like &amp;raquo; wraps up the EP with a deeper, more introspective groove, complete with subtle synths and a rich, atmospheric atmosphere that lingers long after the track ends, this EP is a true testament to Nail Tolliday's legacy, showcasing his ability to create music that is both timeless and relevant, his style, while deeply rooted in the traditions of 90s house and disco, is infused with a modern sensibility that proves why he remains a living legend in the dance music world, strikingly, his sound also recalls the work of another recent house maverick, Soundstream, with its deep, raw grooves and unapologetic commitment to the classic roots of house music.</p>",
+   "tracks": [
+    {
+     "name": "A1 Shakey",
+     "src": "lax12inch103a1.mp3"
+    },
+    {
+     "name": "A2 Oh Well",
+     "src": "lax12inch103a2.mp3"
+    },
+    {
+     "name": "B1 All I Want",
+     "src": "lax12inch103b1.mp3"
+    },
+    {
+     "name": "B2 Starz",
+     "src": "lax12inch103b2.mp3"
+    },
+    {
+     "name": "B3 Feel Like",
+     "src": "lax12inch103b3.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/nail-more-time-a5255.html"
+  },
+  {
+   "sku": "SUIT16",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Jacksonville",
+   "title": "Heavy & Gold",
+   "label": "Stay Underground It Pays",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Stay Underground It Pays",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/jacksonville---heavy---gold-p-image-37067-grande.jpg",
+   "descriptionHtml": "<p>Jacksonville returns with Heavy &amp; Gold, a powerful five-track EP rooted in the raw energy of underground house and analog machine funk. Produced by Chris Lyth, the record blends Chicago-influenced drum programming, hypnotic basslines and deep melodic textures into a set of highly functional DJ cuts built for the dancefloor. The EP moves between muscular jack tracks and deeper hypnotic moments, balancing driving groove architecture with subtle emotional tension. Heavy &amp; Gold opens with the title track, a dense and rolling house cut driven by heavy drums and warm synth layers, before Just Another High delivers a tighter, more stripped-down groove with classic underground swing. Rapido pushes the energy further with a direct, rhythmic workout built for peak-time transitions. On the flip side, Parallel Love expands into a deeper and more atmospheric territory with evolving textures and hypnotic momentum, while closing track Miz &amp; Ida delivers a long, hypnotic groove combining analog warmth and late-night dancefloor pressure. True to the Skylax philosophy, this release focuses on timeless groove design rather than trends, offering DJs and collectors a record built to last in the bag for years. Written and produced by Chris Lyth with executive production by Hardrock Striker and artwork by H5 (Simon Renaud), Heavy &amp; Gold continues the Skylax tradition of uncompromising underground house music.</p>",
+   "tracks": [
+    {
+     "name": "A1 Heavy & Gold (5:57)",
+     "src": "suit16a1.mp3"
+    },
+    {
+     "name": "A2 Just Another High (4:55)",
+     "src": "suit16a2.mp3"
+    },
+    {
+     "name": "A3 Rapido (4:30)",
+     "src": "suit16a3.mp3"
+    },
+    {
+     "name": "B1 Parallel Love (6:12)",
+     "src": "suit16b1.mp3"
+    },
+    {
+     "name": "B2 Miz & Ida (6:07)",
+     "src": "suit16b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-jacksonville-heavy-gold-a4946.html"
+  },
+  {
+   "sku": "TTJ6975",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "TTJ#6975",
+   "label": "TTJ Edits",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:TTJ Edits",
+    "genre:edits",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/v-a---ttj-6975-p-image-35590-grande.png",
+   "descriptionHtml": "<p>ESSENTIAL ITEM</p><p>LIMITED EDITION</p><p>NO RE-PRESS</p>",
+   "tracks": [
+    {
+     "name": "A1 Computer",
+     "src": "ttj6975a1.mp3"
+    },
+    {
+     "name": "A2 Diamonds",
+     "src": "ttj6975a2.mp3"
+    },
+    {
+     "name": "B1 Fantasy",
+     "src": "ttj6975b1.mp3"
+    },
+    {
+     "name": "B2 Mesmerism",
+     "src": "ttj6975b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/v/a-ttj-a5017.html"
+  },
+  {
+   "sku": "EDIT3",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Floorfillers",
+   "title": "Edit #3",
+   "label": "Edit",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Edit",
+    "genre:edits",
+    "House",
+    "2026"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/floorfillers---edit--3-p-image-37161-grande.jpg",
+   "descriptionHtml": "<p>2 deep &amp; hypnotic remixes/edits by the revered Floorfillers — extended Romanian style, endless groove waves built for Sunwaves floors.</p><p>ESSENTIAL ITEM</p><p>LIMITED EDITION</p><p>NO RE-PRESS</p>",
+   "tracks": [
+    {
+     "name": "A1 The Sinner In Me",
+     "src": "edit3a1.mp3"
+    },
+    {
+     "name": "B1 Je suis Amoureux",
+     "src": "edit3b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-floorfillers-edit-a5631.html"
+  },
+  {
+   "sku": "PHONOGRAMME44",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Gari Romalis",
+   "title": "Detroit-Sync EP [milky vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/gari-romalis---detroit-sync-ep-p-image-37496-grande.jpg",
+   "descriptionHtml": "<p>Get ready to groove to the infectious rhythms of Detroit-Sync, the latest EP from legendary house music producer Gari Romalis. This four-track vinyl release captures the essence of Detroit's deep house sound, with its soulful melodies, hypnotic basslines, and infectious grooves. Romalis' signature style, infused with a Detroit house heritage, shines through in every track. From the hypnotic groove of \"Detroit VIP\" to the soulful depths of \"stay ready,\" Detroit-Sync is a guaranteed crowd-pleaser. If you're a fan of deep house music, Detroit-Sync is a must-have. This EP is sure to get you moving and grooving all night long. Detroit on the move !</p>",
+   "tracks": [
+    {
+     "name": "A1 Detroit V.I.P.",
+     "src": "phonogramme44a1.mp3"
+    },
+    {
+     "name": "A2 City Under Siege",
+     "src": "phonogramme44a2.mp3"
+    },
+    {
+     "name": "B1 Scatter Dance",
+     "src": "phonogramme44b1.mp3"
+    },
+    {
+     "name": "B2 Stay Ready",
+     "src": "phonogramme44b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/gari-romalis-detroit-sync-ep-a5797.html"
+  },
+  {
+   "sku": "PHONOGRAMME42",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "DJ Sneak",
+   "title": "Galactic Funk EP [yellow transparent vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/dj-sneak---galactic-funk-ep-p-image-37117-grande.jpg",
+   "descriptionHtml": "<p>Excitement reverberates through the underground music scene as the legendary DJ Sneak gears up for his latest sonic exploration, the \"Galactic Funk EP,\" set to drop on the iconic Phonogramme Records. This four-track masterpiece showcases Sneak's unparalleled ability to blend classic house vibes with cutting-edge techno elements, delivering a dancefloor experience like no other.This EP comes in a distinctive yellow vinyl, a bold choice that mirrors the vibrant energy encapsulated within the tracks.</p>",
+   "tracks": [
+    {
+     "name": "A1 Let It Go",
+     "src": "phonogramme42a1.mp3"
+    },
+    {
+     "name": "A2 Galactic Funk",
+     "src": "phonogramme42a2.mp3"
+    },
+    {
+     "name": "B1 Soft & Ruff",
+     "src": "phonogramme42b1.mp3"
+    },
+    {
+     "name": "B2 Crashin'Out",
+     "src": "phonogramme42b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/dj-sneak-galactic-funk-ep-a5647.html"
+  },
+  {
+   "sku": "PHONOGRAMME52",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "DJ Steaw",
+   "title": "Holding On (Original + Ron Trent Remix) [colored vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/dj-steaw--original----ron-trent-remix----holding-on-p-image-35923-grande.jpg",
+   "descriptionHtml": "<p>Phonogramme is super happy to announce the repress of \"Holding on\" by DJ Steaw, featuring the original plus an exceptional remix by the legendary Ron Trent. Originally released in 2012, \"Holding On\" from DJ Steaw's debut EP was instrumental in launching both the label and DJ Steaw's production career. Now, with Ron Trent's masterful touch, this remix EP offers a fresh perspective while honoring the original's essence. Complemented by two additional tracks from DJ Steaw, this release is set to make waves once again. Don't miss out on this timeless classic, revived for a new generation of listeners.</p>",
+   "tracks": [
+    {
+     "name": "A1 Holding On",
+     "src": "phonogramme52a1.mp3"
+    },
+    {
+     "name": "A2 Got To Be",
+     "src": "phonogramme52a2.mp3"
+    },
+    {
+     "name": "B1 Holding On (Ron Trent Remix)",
+     "src": "phonogramme52b1.mp3"
+    },
+    {
+     "name": "B2 Mystical Rythm",
+     "src": "phonogramme52b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/dj-steaw-original-ron-trent-remix-holding-on-a5140.html"
+  },
+  {
+   "sku": "PHONOGRAMME55",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Satoshi Tomiie",
+   "title": "12B Dub Part 2 [colored vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Dub Techno",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/satoshi-tomiie---12b-dub-part-2-p-image-35733-grande.jpg",
+   "descriptionHtml": "<p>SATOSHI TOMIIE is back on Phonogramme with \"12B-Dub Pt. 2,\" the second volume of the acclaimed EP series by legendary producer Satoshi Tomiie. This 4-track EP continues to explore Tomiie's deep and innovative soundscapes, making it an essential addition to any electronic music collection. Available on a limited edition marbled 12'' vinyl, \"12B-Dub Pt. 2\" promises to deliver a unique auditory experience with its rich textures and masterful production. Don't miss out on this exclusive release from Phonogramme, showcasing Satoshi Tomiie's enduring influence in the world of electronic music.</p>",
+   "tracks": [
+    {
+     "name": "A1 Lately Dub",
+     "src": "phonogramme55a1.mp3"
+    },
+    {
+     "name": "A2 Flying Toasters",
+     "src": "phonogramme55a2.mp3"
+    },
+    {
+     "name": "B1 BKLN",
+     "src": "phonogramme55b1.mp3"
+    },
+    {
+     "name": "B2 Process",
+     "src": "phonogramme55b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/satoshi-tomiie-12b-dub-part-2-a5076.html"
+  },
+  {
+   "sku": "RUTI009",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Janeret",
+   "title": "Heat ep",
+   "label": "Rutilance",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Rutilance",
+    "genre:house",
+    "2015",
+    "Repress"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/janeret---heat-ep--repress--p-image-37030-grande.jpg",
+   "descriptionHtml": "<p>2020 REPRESS !</p>",
+   "tracks": [
+    {
+     "name": "A1 Heat",
+     "src": "ruti009a.mp3"
+    },
+    {
+     "name": "A2 Straightway",
+     "src": "ruti009a1.mp3"
+    },
+    {
+     "name": "B1 Surge",
+     "src": "ruti009b.mp3"
+    },
+    {
+     "name": "B2 Throb",
+     "src": "ruti009b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/janeret-heat-ep-repress/"
+  },
+  {
+   "sku": "PHONOGRAMME57",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Amir Alexander",
+   "title": "Feel Me EP [colored vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/amir-alexander---feel-me-ep-p-image-35934-grande.jpg",
+   "descriptionHtml": "<p>Phonogramme drops Feel Me EP by Amir Alexander—four potent tracks blending raw house grooves with techno intensity. A must-have for peak-time energy</p>",
+   "tracks": [
+    {
+     "name": "A1 Feel Me (Club Mix)",
+     "src": "phonogramme57a1.mp3"
+    },
+    {
+     "name": "A2 Clear My Mind",
+     "src": "phonogramme57a2.mp3"
+    },
+    {
+     "name": "B1 Feel Me Dub",
+     "src": "phonogramme57b1.mp3"
+    },
+    {
+     "name": "B2 Sunk Coast Fallacy",
+     "src": "phonogramme57b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/amir-alexander-feel-me-ep-a5144.html"
+  },
+  {
+   "sku": "PHONOGRAMME68",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Rick Wade",
+   "title": "Functional Anger EP [white colored vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/rick-wade---functional-anger-ep-p-image-36704-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Unafraid",
+     "src": "phonogramme68a1.mp3"
+    },
+    {
+     "name": "A2 Thank you",
+     "src": "phonogramme68a2.mp3"
+    },
+    {
+     "name": "B1 Functional Anger",
+     "src": "phonogramme68b1.mp3"
+    },
+    {
+     "name": "B2 Hard Peace",
+     "src": "phonogramme68b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-rick-wade-functional-anger-ep-a5474.html"
+  },
+  {
+   "sku": "MDY1",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Unknown Artist",
+   "title": "Unknown Vol. 1",
+   "label": "MDY",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:MDY",
+    "genre:house",
+    "Deep House",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/unknown---unknown-vol-1-p-image-34709-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Norma Jean Bell - Come Into My Room (Kenny Dixon Jr. Mix)",
+     "src": "moogly1a1.mp3"
+    },
+    {
+     "name": "A2 Dewayne Davis - It Shows (Extended Mix)",
+     "src": "moogly1a2.mp3"
+    },
+    {
+     "name": "B1 Amp Fiddler - Eye To Eye (Jan Mix)",
+     "src": "moogly1b1.mp3"
+    },
+    {
+     "name": "B2 Amp Fiddler - Superficial (Jan Mix)",
+     "src": "moogly1b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-unknow-a-unknown/"
+  },
+  {
+   "sku": "SYNCRO41",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Fred P",
+   "title": "Dance Of Rhythms [deep purple transparent coloured vinyl]",
+   "label": "Syncrophone",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Syncrophone",
+    "genre:techno",
+    "House",
+    "Deep House",
+    "2023"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/fred-p---dance-of-rythms--p-image-36042-grande.jpg",
+   "descriptionHtml": "<p>\"Dance of Rhythms\" by Fred P, the latest release on Syncrophone, is a captivating exploration of deep house music. This 12'' vinyl record, elegantly presented in a translucent deep purple format, encapsulates Fred P's distinctive style.<br>On the A1 side, \"Dance of Rhythms\" invites listeners to a hypnotic journey with intricate beats and entrancing melodies. It beckons you to immerse yourself in its captivating rhythms and hypnotic grooves. Flipping to the B1 side, \"The Beauty in the Sound\" unveils a rich sonic landscape filled with lush textures and ethereal atmospheres. Fred P's mastery is evident as he weaves emotive chords and subtle percussion into a harmonious blend, revealing the profound beauty found in the essence of sound. Closing the experience on the B2 side, \"Vibe Science\" is a sonic experiment that melds innovative sound design with an unwavering groove. This track showcases Fred P's ability to fuse artistic creativity with scientific precision, making it a standout addition to the record.<br>In summary, \"Dance of Rhythms\" is a captivating journey through the realm of deep house music. With three compelling tracks, it offers a profound musical experience that will resonate with both dedicated enthusiasts and newcomers to the genre. The deep purple, translucent vinyl adds an elegant touch to the presentation, making it a collector's delight and an auditory adventure worth embarking upon.</p>",
+   "tracks": [
+    {
+     "name": "A1 Dance Of Rhythms",
+     "src": "syncro41a1.mp3"
+    },
+    {
+     "name": "B1 The beauty In The Sound",
+     "src": "syncro41b1.mp3"
+    },
+    {
+     "name": "B2 Vibe Science",
+     "src": "syncro41b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/fred-p-dance-of-rhythms-a5178.html"
+  },
+  {
+   "sku": "LAX-ES12",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Flabaire",
+   "title": "At Last",
+   "label": "Skylax Extra Series",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax Extra Series",
+    "genre:house",
+    "Deep House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/flabaire---at-last-p-image-36293-grande.jpg",
+   "descriptionHtml": "<p>Flabaire, a seasoned French DJ and producer, has been a mainstay in the electronic music scene for years. As the head of the renowned D.KO Records for a decade and a multi-instrumentalist with the ability to play classics from The Band and Fleetwood Mac, Flabaire's artistry knows no bounds. We're thrilled to welcome him back to our label (his talent previously shone on the &amp;laquo; Skylax House Explosion &amp;raquo; compilation, curated by DJ Sprinkles and Hardrock Striker). With this latest release, we genuinely believe Flabaire has reached a new height of maturity in his production, delivering what we consider some of the finest deep house we've heard in years. This EP is steeped in the timeless essence of deep house, aligning with the legacy of Black Jazz Consortium (aka Fred P), the late, great Mike Huckaby, and the silky elegance of Soul Capsule. Every track feels meticulously crafted within the same creative framework, creating a cohesive listening experience that's as suited to at-home sessions as it is to the dancefloor. This isn't music designed for quick attention or fleeting trends—it's a powerful moment of deep house reclaiming its voice in a landscape crowded with Instagram \"DJs\" and shallow hype. The EP opens with A1.Echoes, an evocative track that draws listeners into its lush, immersive soundscape, immediately setting the tone for the record. A2.Eventually continues the journey, layered with smooth textures and a subtle groove that feels both intimate and expansive. On the flip side, B1.Lip Them explores deeper, jazz-infused rhythms, each note purposefully placed, creating a rich, hypnotic atmosphere. Finally, B2.La Haye rounds out the release, offering a dreamy, ambient house vibe that seems to float effortlessly—a testament to Flabaire's refined touch and sophisticated style. Each track flows seamlessly into the next, much like the movement of a jazz record, with even the titles evoking a Pink Floyd-esque sense of introspection. This is ambient house at its finest: real club music made for dancing, socializing, and deep listening. Beyond a simple EP, this record is a statement—a testament to the artistry and authenticity of true deep house.</p>",
+   "tracks": [
+    {
+     "name": "A1 Echoes",
+     "src": "lax-es12a1.mp3"
+    },
+    {
+     "name": "A2 Eventually",
+     "src": "lax-es12a2.mp3"
+    },
+    {
+     "name": "B1 Lip Them",
+     "src": "lax-es12b1.mp3"
+    },
+    {
+     "name": "B2 La Haye",
+     "src": "lax-es12b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/flabaire-at-last-a5248.html"
+  },
+  {
+   "sku": "SYNCRO62",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Tom Carruthers",
+   "title": "No Frequency EP [colored vinyl]",
+   "label": "Syncrophone",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Syncrophone",
+    "genre:techno",
+    "House",
+    "2025"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/tom-carruthers-p-image-36088-grande.jpg",
+   "descriptionHtml": "<p>Tom Carruthers is back with his debut drop on Syncrophone Prod, bringing straight fire with raw vibes and slick beats. \"No Frequency\" hits hard with four bangers that blend old-school flavors with a fresh twist. A must-grab for vinyl head</p>",
+   "tracks": [
+    {
+     "name": "A1 From Within",
+     "src": "syncro62a1.mp3"
+    },
+    {
+     "name": "A2 Zone",
+     "src": "syncro62a2.mp3"
+    },
+    {
+     "name": "B1 No Frequency",
+     "src": "syncro62b1.mp3"
+    },
+    {
+     "name": "B2 Malfunction",
+     "src": "syncro62b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/tom-carruthers-no-frequency-ep-a5205.html"
+  },
+  {
+   "sku": "PHONOGRAMME50",
+   "qty": 2,
+   "cost": "9.49",
+   "price": "16.99",
+   "weight": 0.5,
+   "vendor": "Abacus, Fred P, Felipe Gordon, Byron The Aquarius",
+   "title": "Various Vol.1 [red marbled vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/abacus--fred-p--felipe-gordon--byron-the-aquarius---various-vol1-p-image-35800-grande.jpg",
+   "descriptionHtml": "<p>Paris-based record label Phonogramme proudly announces its milestone 50th release, a spectacular Various EP featuring 4 exclusive and unreleased tracks from legendary artists Abacus, Fred P, Byron The Aquarius, and Felipe Gordon. Don't miss out on this collector's special limited red marbled vinyl edition, showcasing the finest in house and deep house music !</p>",
+   "tracks": [
+    {
+     "name": "A1 Abacus - Loisada",
+     "src": "phonogramme50a1.mp3"
+    },
+    {
+     "name": "A2 Fred P - States of Motion",
+     "src": "phonogramme50a2.mp3"
+    },
+    {
+     "name": "B1 Felipe Gordon - The Gordon Way",
+     "src": "phonogramme50b1.mp3"
+    },
+    {
+     "name": "B2 Byron The Aquarius feat Computer Jay - When The Freaks Come Out",
+     "src": "phonogramme50b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/abacus-fred-p-felipe-gordon-byron-the-aquarius-various-vol1-a5117.html"
+  },
+  {
+   "sku": "LAXCS1",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Lukas Lyrestam & Simoncino feat. Robert Owens",
+   "title": "This Thing EP (Chez Damier Remixes)",
+   "label": "Skylax Classic Series",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax Classic Series",
+    "genre:house",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/lukas-lyrestam---simoncino-feat-robert-owens---this-thing-ep--mr-fingers---chez-damier-remixes--p-image-35760-grande.jpg",
+   "descriptionHtml": "<p>Step into the realm of legends with &amp;laquo; This Thing EP &amp;raquo; by Lukas Lyrestam &amp; Simoncino, featuring the iconic voice of Robert Owens—a true gem on vinyl. This release brings together the visionary talents of rising stars Lukas Lyrestam and Simoncino with the remix artistry of house music luminary Chez Damier, crafting a blend of past and future that resonates with the magic of timeless house. The EP opens with &amp;laquo; This Thing &amp;raquo; a creation by Lyrestam &amp; Simoncino, elevated by Robert Owens' soulful vocals that weave effortlessly into the groove, setting the tone for a transcendent sonic journey. Chez Damier, one of the genre's most revered figures, takes the reins with a masterful remix that transforms &amp;laquo; This Thing &amp;raquo; into something even greater, infusing his deep and emotive style to further enrich the track's essence. &amp;laquo; This Thing EP &amp;raquo; is more than a release; it's a celebration of house music's enduring legacy, uniting legends across generations. Available in limited edition on Skylax Records, this vinyl is a must-have for true aficionados. Don't miss your chance to own a piece of house history—secure your copy and join the legacy.</p>",
+   "tracks": [
+    {
+     "name": "A1 This Thing ft Robert Owens (Original Mix)",
+     "src": "laxcs1a1.mp3"
+    },
+    {
+     "name": "A2 This Thing ft Robert Owens (Tribute Mix)",
+     "src": "laxcs1a2.mp3"
+    },
+    {
+     "name": "B1 This Thing ft Robert Owens (Chez Morning After Mix)",
+     "src": "laxcs1b1.mp3"
+    },
+    {
+     "name": "B2 This Thing ft Robert Owens (LL's Smoov Mix)",
+     "src": "laxcs1b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/lukas-lyrestam-simoncino-feat-robert-owens-this-thing-ep-chez-damier-remixes-a5090.html"
+  },
+  {
+   "sku": "ROBSOULCLASSIC03",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Robsoul Sampler Classic #3 [colored vinyl]",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/v-a---robsoul-sampler-classic---3-p-image-35779-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Demuir - From Paris To Strasbourg",
+     "src": "robsoulclassic03a1.mp3"
+    },
+    {
+     "name": "A2 Vincent Caira - Back Again",
+     "src": "robsoulclassic03a2.mp3"
+    },
+    {
+     "name": "B1 Mo'Funk & Roland Clark - Bring together",
+     "src": "robsoulclassic03b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/v/a-robsoul-sampler-classic-a5101.html"
+  },
+  {
+   "sku": "HPF026",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "ICTV & DimSum",
+   "title": "Jacuzzi Days EP",
+   "label": "House Puff",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:House Puff",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/ictv---dimsum---jacuzzi-days-ep-p-image-35256-grande.jpg",
+   "descriptionHtml": "<p>\"Explore the \"Jacuzzi Days\" EP, stemming from the fruitful collaboration between the<br>talented German producer ICTV and the Swiss knife DimSum. These longtime accomplices,<br>previously united on the Love Ensemble project, came together last summer in<br>the South of France to give birth to this sun soaked Deep House workout.<br>The A-Side features a solo production from each, starting off with \"Morning Dew\" by<br>ICTV, which carries a strong sentiment, embedded in a modern House music production.<br>Next on is DimSum's \"Rama to NY,\" an ode to the Deep House sounds of 90s New<br>York, adorned with a Soulful touch and Hip-Hop samples.<br>The flip side features the collaborative tracks of this EP, a perfect blend of both of their<br>universes. \"United Freedom Inc.,\" a club-ready tune drawing influences from 90s<br>House, sprinkled with subtle modernity and a vocal sample depicting our contemporary<br>society. The EP closes with \"Jacuzzi Days,\" an invitation to escape inspired by Italian<br>Dream House of the golden era.<br>Dive into the harmony between impactful beats, retro influences, and sprinkled with<br>emotions of the \"Jacuzzi Days\", inviting you to an emotional yet club ready sonic journey.\"</p>",
+   "tracks": [
+    {
+     "name": "A1 ICTV - Morning Dew",
+     "src": "hpf026a1.mp3"
+    },
+    {
+     "name": "A2 DimSum - Rama to NY",
+     "src": "hpf026a2.mp3"
+    },
+    {
+     "name": "B1 ICTV & DimSum - United Freedom Inc.",
+     "src": "hpf026b1.mp3"
+    },
+    {
+     "name": "B2 ICTV & DimSum - Jacuzzi Days",
+     "src": "hpf026b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/ictv-dimsum-jacuzzi-days-ep-a4874.html"
+  },
+  {
+   "sku": "WAR9",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Carlos Nilmmns",
+   "title": "Parisian Nights",
+   "label": "Warehouse Classic",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Warehouse Classic",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/carlos-nilmmns---parisian-nights-p-image-35274-grande.jpg",
+   "descriptionHtml": "<p>The prodigy Carlos Nilmmns is back on Skylax with once again a splendid 12 inch! His style is a mixture of refinement and the most beautiful things that house music has ever produced, Moodymann, Theo Parrish in the lead but not only that, we must also add the masters Lalo Schifrin, Donald Byrd and even Henry Mancini. This EP starts with a bang with the sublime \"NES\", three letters which alone sum up the small miracle of bringing together both the ghosts of Detroit and the most beautiful cinematic music directly inherited from the glorious 70s. \"Believe\" plows the same furrow with a more mental universe and to conclude \"Parisian Nights\" (jazz version) which we swear would not have been missing on an Impulse album. Side B opens with \"Celebration\" which sounds more club tool for once with obviously this je ne sais quoi that is far superior to all current house productions. And this ends with the club version of \"Parisian Nights\", a real volute of sound. His style reminds us very strangely and quite paradoxically of the illustrious Terre Thaemlitz aka DJ Sprinkles. Music for the soul and the body.</p>",
+   "tracks": [
+    {
+     "name": "A1 Nes",
+     "src": "war9a1.mp3"
+    },
+    {
+     "name": "A2 Believe",
+     "src": "war9a2.mp3"
+    },
+    {
+     "name": "A3 Parisian Nights (Jazz Version)",
+     "src": "war9a3.mp3"
+    },
+    {
+     "name": "B1 Celebration",
+     "src": "war9b1.mp3"
+    },
+    {
+     "name": "B2 Parisian Nights (Club Mix)",
+     "src": "war9b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/carlos-nilmmns-parisian-nights-a4883.html"
+  },
+  {
+   "sku": "WXC026",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Signal St",
+   "title": "Teenage Catalog",
+   "label": "Wax Classic",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Wax Classic",
+    "genre:house",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/signal-st---teenage-catalog-p-image-35070-grande.png",
+   "descriptionHtml": "<p>Skylax record is proud to welcome one of our most prolific artist, the great Signal ST with \"Teenage Catalog\". A sophisticated 12 inch deeply influenced by the sounds of DJ Sprinkles and the classic vibes of Dial (Carsten Jost, Lawrence, and Panta Du Prince). Known for his chic and elegant style, Signal ST previously delivered the critically acclaimed album \"Zapoi And Other Dysfunctional Love Stories\" in 2021 on our beloved label, which garnered praise from industry heavyweights like Ben UFO, Jimpster, Peach, and Levon Vincent. On this new EP, featuring five mesmerizing tracks, Signal ST continues to explore his signature sound. Experience the captivating journey of \"Going Home,\" the silky allure of \"Stayin Around,\" the mysterious embrace of \"R2D2 Secret Lover,\" the ethereal beauty of \"First Drift (Park Mix),\" and the mesmerizing rhythm of \"Genau.\" As a digital bonus, prepare to be transported by the ambient and trippy masterpiece, \"LFO/Instant Endorphine.\" \"Teenage Catalog\" serves as a reflection of Signal ST's formative years as a producer, showcasing his undeniable talent and delivering an extraordinary sonic experience. Prepare yourself for a remarkable musical encounter with this timeless record. Stay underground it pays.</p>",
+   "tracks": [
+    {
+     "name": "A1 Going Home",
+     "src": "wxc026a1.mp3"
+    },
+    {
+     "name": "A2 Stayin Around",
+     "src": "wxc026a2.mp3"
+    },
+    {
+     "name": "A3 R2D2 Secret Lover",
+     "src": "wxc026a3.mp3"
+    },
+    {
+     "name": "B1 First Drift (Park Mix)",
+     "src": "wxc026b1.mp3"
+    },
+    {
+     "name": "B2 Genau",
+     "src": "wxc026b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/signal-st-teenage-catalog-a4779.html"
+  },
+  {
+   "sku": "SYNCRO46",
+   "qty": 2,
+   "cost": "8.99",
+   "price": "15.99",
+   "weight": 0.5,
+   "vendor": "Fred P",
+   "title": "Preserving EP [green vinyl]",
+   "label": "Syncrophone",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Syncrophone",
+    "genre:techno",
+    "House",
+    "Deep House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/fred-p---preserving-ep-p-image-35229-grande.jpg",
+   "descriptionHtml": "<p>Syncrophone proudly presents the latest musical revelation from Fred P, in the form of the three-track EP, \"Preserving\". This exquisite collection, available on a mesmerizing transparent Swamp green vinyl, is set to captivate hearts and minds with its unique blend of sonic exploration and timeless rhythms. \"Preserving\"is a sonic odyssey that reaffirms Fred P's position as a pioneer in the realm of deep house.</p><p>The opening track \"The Sound exchange\" sets the tone for the EP, inviting listeners to partake in a captivating dialogue of sound. With 'Sonic Tour', Embark on a sonic tour that explores the rich textures and ethereal atmospheres crafted by Fred P's deft hands. This track is a testament to the artist's ability to weave emotive chords and subtle percussion into a harmonious blend, leaving an indelible mark on the musical landscape. Concluding the EP is \"The Kingdom,\" Fred P showcases his prowess, fusing artistic creativity with scientific precision, making this track a standout addition to the EP.</p><p>\"Preserving\"is not just a collection of tracks; it's an auditory adventure that invites enthusiasts and newcomers alike to delve into the heart of deep house.</p>",
+   "tracks": [
+    {
+     "name": "A1 The Sound Exchange",
+     "src": "syncro46a1.mp3"
+    },
+    {
+     "name": "B1 The Sonic Tour",
+     "src": "syncro46b1.mp3"
+    },
+    {
+     "name": "B2 The Kingdom",
+     "src": "syncro46b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/fred-p-preserving-ep-a4861.html"
+  },
+  {
+   "sku": "PHONOGRAMME40",
+   "qty": 2,
+   "cost": "8.99",
+   "price": "15.99",
+   "weight": 0.5,
+   "vendor": "Byron The Aquarius",
+   "title": "Dey Know Vol.1 [transparent red splattered vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "Techno",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/byron-the-aquarius---dey-know-vol1-p-image-35102-grande.jpg",
+   "descriptionHtml": "<p>Dive into the groundbreaking soundscape of Byron the Aquarius, where innovation meets house music in a mesmerizing fusion. Phonogramme is proud to present \"Dey Know Vol.1,\" a groundbreaking EP showcased on a Transparent Red Splattered Vinyl. Renowned for his avant-garde approach in the house music genre, Byron curates an EP that pushes the boundaries of house music. From the infectious beats of \"Black Is Black\" with the collaboration of Brandon Banks on \"Dr. Devil,\" each track is a testament to Byron's unique artistic vision. \"Real MF From The Avenue\" and \"Rock That 808!!!\" featuring Jordan GCZ further amplify the EP's genre-defying brilliance.<br>The see-through red splatter on this special vinyl screams Byron's style, making \"Dey Know Vol.1\" more than just an EP – it's a vibe. Brace for it: \"Dey Know Vol.2\" drops next year. 🚀🎶</p>",
+   "tracks": [
+    {
+     "name": "A1 Black Is Black",
+     "src": "phonogramme40a1.mp3"
+    },
+    {
+     "name": "A2 Dr. Devil (feat. Brandon Banks)",
+     "src": "phonogramme40a2.mp3"
+    },
+    {
+     "name": "B1 Real MF From The Avenue",
+     "src": "phonogramme40b1.mp3"
+    },
+    {
+     "name": "B2 Rock That 808!!! (Feat. Jordan GCZ)",
+     "src": "phonogramme40b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/byron-the-aquarius-dey-know-vol1-a4798.html"
+  },
+  {
+   "sku": "PHONOGRAMME39",
+   "qty": 2,
+   "cost": "8.99",
+   "price": "15.99",
+   "weight": 0.5,
+   "vendor": "Boo Williams",
+   "title": "Song & Dance EP [crystal clear vinyl]",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Progressive House",
+    "2024"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/boo-williams---song---dance-ep-p-image-35090-grande.jpg",
+   "descriptionHtml": "<p>Get ready to groove! Boo Williams is back with a sizzling 4-track EP on Phonogramme Records that's set to ignite your dancefloor with his tripping house, spaced out, and classy beats.</p><p>From the mastermind behind iconic house beats, this EP is a sonic journey you won't want to miss. Williams' signature sound combines classic rhythms with cutting-edge innovation, creating an irresistible blend of nostalgia and modernity.</p><p>Each track is a testament to Boo Williams' exceptional talent, promising a dynamic mix of deep, soulful, and electrifying house music, all with that tripping house, spaced out, and classy touch.</p><p>So mark your calendar, because this EP is about to become the soundtrack to your next dance party.</p>",
+   "tracks": [
+    {
+     "name": "A1 Melodic Groove",
+     "src": "phonogramme39a1.mp3"
+    },
+    {
+     "name": "A2 Nite Vision",
+     "src": "phonogramme39a2.mp3"
+    },
+    {
+     "name": "B1 Artificial World 2023",
+     "src": "phonogramme39b1.mp3"
+    },
+    {
+     "name": "B2 Song and Dance",
+     "src": "phonogramme39b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/boo-williams-song-dance-ep-a4791.html"
+  },
+  {
+   "sku": "LAX154",
+   "qty": 2,
+   "cost": "7.49",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "Simoncino",
+   "title": "Resurrection Part Two (Marcellus Pittman Rmx)",
+   "label": "Skylax",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Skylax",
+    "genre:house",
+    "2022"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/simoncino--resurrection--part-two--marcellus-pittman-rmx--p-image-34317-grande.jpg",
+   "descriptionHtml": "<p>Simoncino is back again on SKYLAX with the volume 2 of the Resurrection series !</p><p>The made in Perugia prodigy delivers us once again 3 titles paying homage to the sound of chicago, the fabulous triplet lost tape 1, 2 &amp; 3. On A1, the aptly named Lost tape 1 us leads into the meanders of the jungle house in direct tribute to the great marshall Jefferson all sprinkled with some \"detroit\" sauce, this peaktime track will delight the most humid and demanding dancefloors. Lost tape 2 is more airy with these sparkling bells and its bass that lifts your guts, mental we tell you ! A bit as if paris gray was remixed in a hovering dub version. On lost tape 3, it is clearly the quintessence of the spirit of simoncino, his genius. This way of creating a universe that is both a tribute to the original chicago house and the italian dream house straight from the 90s. Completely trippy. And cherry on the cake on B2, we have a remix of the now classic \"on the dancefloor\", a title created in collaboration with Merwyn Sanders from Virgo Four (Chicago), from Detroit legend : Marcellus Pittmann ! 9 mn of pure madness. The Detroit - Chicago axis has never been so obvious. A must. Comes out on clear vinyl.</p><p>Note that on the label's bandcamp, with the purchase of the vinyl, you can get 1 exclusive bonus track (&amp; what a track !) : Simoncino &amp; Merwyn Sanders of Virgo Four \"On The Dance Floor\" (Marcellus Pittman smooth remix).</p>",
+   "tracks": [
+    {
+     "name": "A1 The Lost Tape I",
+     "src": "lax154a1.mp3"
+    },
+    {
+     "name": "A2 The Lost Tape II",
+     "src": "lax154a2.mp3"
+    },
+    {
+     "name": "B1 The Lost Tape III",
+     "src": "lax154b1.mp3"
+    },
+    {
+     "name": "B2 On The Dance Floor",
+     "src": "lax154b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/simoncino-resurrection-part-two-marcellus-pittman-rmx-a4341.html"
+  },
+  {
+   "sku": "WXC024",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.5,
+   "vendor": "DJ Soch & Javonntte",
+   "title": "For you / Eternity",
+   "label": "Wax Classic",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Wax Classic",
+    "genre:deephouse",
+    "2023"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/dj-soch---javonntte---for-you---eternity-p-image-34623-grande.jpg",
+   "descriptionHtml": "<p>The excellent italian producer DJ Soch aka The italian stallion is back on skylax with the master from detroit keyboardist &amp; lyricist Javonntee. And it's again a future classic; A perfect fusion of the old and new world. God only knows if this way of proceeding is lost today. A &amp;laquo; deep &amp;raquo; wonder.</p>",
+   "tracks": [
+    {
+     "name": "A1 For You (Original Mix)",
+     "src": "wxc024a1.mp3"
+    },
+    {
+     "name": "A2 For You (The italian stallion version)",
+     "src": "wxc024a2.mp3"
+    },
+    {
+     "name": "B1 Eternity (Original Mix)",
+     "src": "wxc024b1.mp3"
+    },
+    {
+     "name": "B2 Eternity (Dub Version)",
+     "src": "wxc024b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/dj-soch-javonntte-for-you/eternity-a4561.html"
+  },
+  {
+   "sku": "PHONOGRAMME17",
+   "qty": 2,
+   "cost": "5.89",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Lisière Collectif",
+   "title": "Rue Cameliei EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2015",
+    "Repress"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----lisiere-collectif--a----rue-cameliei-ep-p-image-29543-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 P - 1410 - 14",
+     "src": "phonogramme17a.mp3"
+    },
+    {
+     "name": "B1 O - 0308 - 14",
+     "src": "phonogramme17b.mp3"
+    },
+    {
+     "name": "B2 L - 1805 - 14",
+     "src": "phonogramme17b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-lisiere-collectif-a-rue-cameliei-ep/"
+  },
+  {
+   "sku": "SYNCRO33",
+   "qty": 2,
+   "cost": "5.99",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "St Andy",
+   "title": "Motor EP",
+   "label": "Syncrophone",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Syncrophone",
+    "genre:detroithouse",
+    "Techno",
+    "2020",
+    "Repress"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/st-andy---motor-ep-p-image-30979-grande.jpg",
+   "descriptionHtml": "<p>Official re-edition of St Andy classic Detroit tracks. Released on Soirée Records.</p><p>Ace !</p>",
+   "tracks": [
+    {
+     "name": "A1 Motor",
+     "src": "syncro33a1.mp3"
+    },
+    {
+     "name": "B1 Rhythmboy",
+     "src": "syncro33b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-st-andy-motor-ep/"
+  },
+  {
+   "sku": "REVE001",
+   "qty": 1,
+   "cost": "5.99",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "The P.J. Project / Glenn Underground",
+   "title": "Chicago Jack Track Edition & Chicagos Anthem",
+   "label": "Reve",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Reve",
+    "genre:house"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/the-pj-project---glenn-underground---8206---chicago-jack-track-edition---chicagos-anthem--image-30972-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Thunderground",
+     "src": "reve001a1.mp3"
+    },
+    {
+     "name": "B1 Bad Dreams (Remix)",
+     "src": "reve001b1.mp3"
+    },
+    {
+     "name": "B2 Jumping Boys",
+     "src": "reve001b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-the-pj-project/glenn-underground/"
+  },
+  {
+   "sku": "CYN087",
+   "qty": 2,
+   "cost": "5.89",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "OHMS",
+   "title": "Nova In The Sun EP (Akufen Remix)",
+   "label": "Cynosure",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Cynosure",
+    "genre:house",
+    "Minimal",
+    "2019"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/ohms---nova-in-the-sun-ep-akufen-rmx--p-image-30742-grande.png",
+   "descriptionHtml": "<p>Cynosure returns with OHMS, a playfully uplifting collaboration from Mike Shannon and Ohm Hourani. The three-track EP features two originals laced with twisted drums and slippery synths, equally fitting for intergalactic exploration or a beachside sunrise. The original tracks' intimately minimal production is complimented by a remix from Akufen of elegant deep house, making for a record that is both contemporary and classic. \"Hightower PSA\" slips out the gate with a carefree ambling baseline over a slow, swelling tide-like pad. Breezy, pulsing synth stabs pull the groove together while precise, quick hats and snares weave around buzzing tones like alien chatter. \"Nova In The Sun\" moves into steadier and darker territory: the bass hops between a stark kick-snare, with hats tastefully drizzled on top. But when singer Ilhem's sultry voice cues subtle hand drums and squiggly echoes, the track transforms from a slick minimal affair into a soulful throwback. \"Nova In The Sun (Akufen's Aldo Nova In The Sun mix)\" takes the female voice of the original and jumps right in with an upbeat staccato piano and swirling violins. A full-blown house arrangement ushers in lush strings, electric piano chords, and loosely fitting open hats and snares, all conspiring to bring a splash of joy to any peak-time crowd. On the whole, OHMS deliver a versatile EP that swaggers with a smile.</p>",
+   "tracks": [
+    {
+     "name": "A1 High Tower PSA",
+     "src": "cyn087a1.mp3"
+    },
+    {
+     "name": "B1 Nova In The Sun",
+     "src": "cyn087b1.mp3"
+    },
+    {
+     "name": "B2 Nova In The Sun (Akufen's",
+     "src": "cyn087b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/ohms-nova-in-the-sun-ep-akufen-remix/"
+  },
+  {
+   "sku": "VISIO026",
+   "qty": 2,
+   "cost": "6.09",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Trinidadian Deep",
+   "title": "Natty Dread / Electric Boogie",
+   "label": "Visions Inc",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Visions Inc",
+    "genre:house",
+    "Deep House",
+    "2019"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/trinidadian-deep---natty-dread---electric-boogie-p-image-30434-grande.jpg",
+   "descriptionHtml": "<p>Trinidadian Deep is back on Visions Recordings with 2 new deep house club tracks. On the A side NATTY DREAD takes us on a deep dub house journey in his favourite own signature style with percussions, sub bass, organ solo and lush pads while on the B side ELECTRIC BOOGIE is a sunny house cut with a \"latin\" house drumbeat keeping the deep house elements for a summer vibe groovy number. This is another great single from Trinidadian Deep for Visions Recordings.</p>",
+   "tracks": [
+    {
+     "name": "A1 Natty Dread",
+     "src": "visio026a1.mp3"
+    },
+    {
+     "name": "B1 Electric Boogie",
+     "src": "visio026b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-trinidadian-deep-natty-dread/electric-boogie/"
+  },
+  {
+   "sku": "AB01",
+   "qty": 2,
+   "cost": "6.39",
+   "price": "11.99",
+   "weight": 0.5,
+   "vendor": "Aerial Boy",
+   "title": "01",
+   "label": "Aerial Boy",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Aerial Boy",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/aerial-boy---01-p-image-30242-grande.jpg",
+   "descriptionHtml": "<p>Aerial Boy to ground control? Young cosmonaut having decided to fill the silence of space with ethereal and dreamlike of house Music, his productions resonate throughout the cosmos. Very young, he dreams of interstellar travel through the broader electronic music. He left the high reliefs of the Alps to prepare for New York and began producing Hip-Hop under the pseudonym Kayloo. Quickly recognized in the industry but initially inspired by producers such as Pepe Bradock, Janeret, Hugo LX, Kink, he does not forget his dreams of stellar conquest and now comes back to the House Music.His first space mission will take the shape of a self-produced EP in vinyl format to be released at the Parisian distro, Syncrophone.</p>",
+   "tracks": [
+    {
+     "name": "A1 Faith",
+     "src": "ab01a1.mp3"
+    },
+    {
+     "name": "A2 Satellite",
+     "src": "ab01a2.mp3"
+    },
+    {
+     "name": "B1 Confidence",
+     "src": "ab01b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/aerial-boy-01/"
+  },
+  {
+   "sku": "RDV05",
+   "qty": 2,
+   "cost": "5.99",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Modern House Quintet",
+   "title": "Kikladhes EP (Gnork & 130e0a Remix)",
+   "label": "Recits De Voyage",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Recits De Voyage",
+    "genre:house",
+    "2019"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/modern-house-quintet---kikladhes-ep--gnork---130e0a-remix--p-image-30363-grande.jpg",
+   "descriptionHtml": "<p>The aptly-titled 'Sunrise' sets the deep, confident tone and soundthat runs through the release, mixingwholesome, contemplative house chordswith a warm, generousacid line emergingorganically. On the flip, 'Sunset' dives furtherintothissound, diving back beneath the horizon.Almostbeatless, 'Midnight' produces more intense oscillations for a weightless trip thattranscendsmere machine manipulation. Gnork&amp; 130eOa reinstall a subtle groove for theirunderstated but irresistible remix contribution.</p>",
+   "tracks": [
+    {
+     "name": "A1 Sunrise",
+     "src": "rdv05a1.mp3"
+    },
+    {
+     "name": "A2 Sunset",
+     "src": "rdv05a2.mp3"
+    },
+    {
+     "name": "B1 Midnight",
+     "src": "rdv05b1.mp3"
+    },
+    {
+     "name": "B2 Midnight (Gnork& 130eOa Remix)",
+     "src": "rdv05b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/modern-house-quintet-kikladhes-ep-gnork-130e0a-remix/"
+  },
+  {
+   "sku": "MNCN06",
+   "qty": 2,
+   "cost": "5.89",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Mancini",
+   "title": "Magic Fingers EP",
+   "label": "Mancini",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Mancini",
+    "genre:house",
+    "Tech House",
+    "Minimal",
+    "2019"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/mancini---magic-fingers-ep-p-image-30340-grande.jpg",
+   "descriptionHtml": "<p>Mancini comes back with 4 ready for the floor tracks! Vinyl Only !</p>",
+   "tracks": [
+    {
+     "name": "A1 Mancini – Small Heath",
+     "src": "mncn06a1.mp3"
+    },
+    {
+     "name": "A2 Mancini – Floating Mind",
+     "src": "mncn06a2.mp3"
+    },
+    {
+     "name": "B1 Mancini – Magic Fingers",
+     "src": "mncn06b1.mp3"
+    },
+    {
+     "name": "B2 Mancini – Get Out",
+     "src": "mncn06b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/mancini-magic-fingers-ep/"
+  },
+  {
+   "sku": "RUTI001LP",
+   "qty": 2,
+   "cost": "13.99",
+   "price": "24.99",
+   "weight": 0.9,
+   "vendor": "DJ Steaw",
+   "title": "Rise",
+   "label": "Rutilance",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Rutilance",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/dj-steaw---rise-p-image-30223-grande.jpg",
+   "descriptionHtml": "<p>We were waiting for it and it is for the 17th release of Rutilance Recordings that Dj Steaw offers us a complete album with 9 original tracks in different styles passing from hip hop to funk, from house to techno. This album is not ready to be forgotten.</p>",
+   "tracks": [
+    {
+     "name": "A1 Intro (Scream for dad)",
+     "src": "ruti001lpa1.mp3"
+    },
+    {
+     "name": "A2 Bondi Beach",
+     "src": "ruti001lpa2.mp3"
+    },
+    {
+     "name": "A3 Spring",
+     "src": "ruti001lpa3.mp3"
+    },
+    {
+     "name": "B1 Riding high",
+     "src": "ruti001lpb1.mp3"
+    },
+    {
+     "name": "B2 Way out",
+     "src": "ruti001lpb2.mp3"
+    },
+    {
+     "name": "C1 Rise",
+     "src": "ruti001lpc1.mp3"
+    },
+    {
+     "name": "C2 Celestial vibrations",
+     "src": "ruti001lpc2.mp3"
+    },
+    {
+     "name": "D1 Rv",
+     "src": "ruti001lpd1.mp3"
+    },
+    {
+     "name": "D2 Down",
+     "src": "ruti001lpd2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/dj-steaw-rise/"
+  },
+  {
+   "sku": "LLC004",
+   "qty": 2,
+   "cost": "6.39",
+   "price": "11.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Pimps Improvisations (Lucretio, Jon Gravy, Jeigo...)",
+   "label": "Low Life Cartel",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Low Life Cartel",
+    "genre:lofihouse",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist--lucretio--jon-gravy--jeigo----pimps-improvisations-p-image-30209-grande.jpg",
+   "descriptionHtml": "<p>Pimps Improvisations, 4th release of the label Lowlife Cartel, is a compilation of different types of house, from Lofi House to Minimal and hybrid House/Rap. The colour of the EP is instantly introduced with \"Bitch Checker\" by bielorussian artist ???? ??? (Low Income Squad). This club banger combines a kind of minimal house basis with a raw memphis rap sample. \"Back &amp; Forth (Maria version)\" by Ghettoghetto, another alias of Oleg Paskevich (Gost Zvuk, Criminal Practice), in a similar vein, mixes crudeness of percussion with a sharpened bouncy melody, very effective to dance. Soundtransitions lofi specialized channel will publish a premiere of this track. Lucretio (Hypercolour, Crime City Disco, Wilson Records) was producing Raw House years before the term and the hype behind it were even existing. Thus, it is an evidence to have him on this various artists. \"Hillvalley\" by Lucretio closes the face A of the disc in his own proper and classical way, combining an ethereal vocal and energetic sound, straght to the point. Face B, starts with delicacy and groove with \"Recorder\" by Jeigo. slow tempo Minimal House vocal track. Irresistible to dance. \"Alright\" by Jon Gravy (Neo Violence), quintessential lofi house club weapon by the rising austrian producer. \"Satan's Blessed\" by 2Beast, featuring of two authentic Memphis rapper 6Beamn and Deathface, affiliated with Doomshop records. Ghetto rap track produced by Roland Jones (Always Proper). In its entirety Pimps Improvisations is the most \"club\" and dance oriented release of the label so far. Thought to be mixed, the six artists joined their forces to obtain a real ode to house with several blinks to different influences. Its originality is defined by the rap use for clubs.</p>",
+   "tracks": [
+    {
+     "name": "A1 ???? ???- Bitch Checker",
+     "src": "llc004a1.mp3"
+    },
+    {
+     "name": "A2 Ghettoghetto - Back & Forth (Maria version)",
+     "src": "llc004a2.mp3"
+    },
+    {
+     "name": "A3 Lucretio - Hillvalley",
+     "src": "llc004a3.mp3"
+    },
+    {
+     "name": "B1 Jeigo - Recorder",
+     "src": "llc004b1.mp3"
+    },
+    {
+     "name": "B2 Jon Gravy - Alright",
+     "src": "llc004b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-lucretio-jon-gravy-jeigo-pimps-improvisations/"
+  },
+  {
+   "sku": "RDV04",
+   "qty": 2,
+   "cost": "5.99",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Dana Ruh",
+   "title": "4 Leaf Clover (Molly remix)",
+   "label": "Recits De Voyage",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Recits De Voyage",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/dana-ruh---4-leaf-clover--molly-remix--p-image-30222-grande.jpg",
+   "descriptionHtml": "<p>Only four releases into it's blossoming back catalogue, and Molly's RDV label continues to establish itself as an unmissable outlet for contemporary house and techno with an EP from long-established, always-vital German producer, Dana Ruh.The twitchy, rhythmic 'Natural High' sets the rhythm, ideal for those easily seduced by Ruh's indelibly tight drum work (or those about to be converted to it nonetheless). 'Moonday' then expands the sound with a deeply satisfying bassline that blossoms in myriad evocative directions, incorporating trippy acid fluctuations, haunting vocals and a general sense of strobe-lit urgency.On the flip, and 'Vattenfall my A' establishes the energy which which it shares its namesake, trading in a minimal but flexible bassline and eeking out each ounce of tension, in the confident, minimalist style Dana Ruh is beloved for. To close the EP, Molly herself takes 'Vattenfall my A' to task, tunneling deeper still with a remix that establishes several shades of fresh, sensual ambiguity, not to mention, an ominous bassline that flirts with the edge.</p>",
+   "tracks": [
+    {
+     "name": "A1 Natural High",
+     "src": "rdv04a1.mp3"
+    },
+    {
+     "name": "A2 Moonday",
+     "src": "rdv04a2.mp3"
+    },
+    {
+     "name": "B1 Vattenfall my A",
+     "src": "rdv04b1.mp3"
+    },
+    {
+     "name": "B2 Vattenfall my A (Molly Remix)",
+     "src": "rdv04b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/dana-ruh-4-leaf-clover-molly-remix/"
+  },
+  {
+   "sku": "PHONOGRAMME27",
+   "qty": 2,
+   "cost": "5.79",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Gibs",
+   "title": "Salt & Pepper EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/gibs---salt---pepper-ep-p-image-30227-grande.jpg",
+   "descriptionHtml": "<p>Phonogramme, the house subdivision of parent label and integral Parisian record shop Syncrophone dedicates itself directly to the French music scene, with previous releases from the likes of Professor Inc, John Jastszebski, Aleqs Notal and a handful of other local heads. Phonogramme continues to keep things close-to-home through the labels next edition presented by Gibs, who's most notably known for works on his own imprint, 'An.Art Records' - a family run label with music shared by himself and his two brothers. 'Find an Oasis' kicks off the release with rolling organic percussion before progressing elegantly into layered emotive lead synths and mellow bass stabs. 'Jarkarta' is a subdued deeper house cut, filled with an uplifting, undulating melody and raw lo-fi elements collectively creating a luscious calming effect. Last up, 'Der Germain' offers up a fluid, groove filled number balanced with charming, jazzy flutters and tender keys providing a warm, breezy atmosphere to the end the release.</p>",
+   "tracks": [
+    {
+     "name": "A1 Find An Oasis",
+     "src": "phonogramme27a1.mp3"
+    },
+    {
+     "name": "B1 Jakarta",
+     "src": "phonogramme27b1.mp3"
+    },
+    {
+     "name": "B2 Der Germain",
+     "src": "phonogramme27b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/gibs-salt-pepper-ep/"
+  },
+  {
+   "sku": "PR-016",
+   "qty": 2,
+   "cost": "5.89",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Popcorn Diary Vol.1",
+   "label": "Popcorn",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Popcorn",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/popcorn-diary-vol1-p-image-30162-grande.jpg",
+   "descriptionHtml": "<p>For the first various artists of the French house label. Popcorn records is really proud to present Popcorn diary vol 1And what an honnor to have 4 amazing artists on board 2 Parisian legends with Point g and D'julz, the great Uk legend Aubey and the only one Amir Alexander from Chicago.</p>",
+   "tracks": [
+    {
+     "name": "A1 Point G. - Love Yourself",
+     "src": "pr016a1.mp3"
+    },
+    {
+     "name": "B1 Amir Alexander - The Scent Of My Desire",
+     "src": "pr016b1.mp3"
+    },
+    {
+     "name": "B2 Aubrey - African Song",
+     "src": "pr016b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/popcorn-diary-vol1/"
+  },
+  {
+   "sku": "WAR3",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Unknown Artist",
+   "title": "#3",
+   "label": "Warehouse Classics",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Warehouse Classics",
+    "genre:edits",
+    "Disco",
+    "House",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/unknow----3-p-image-30031-grande.jpg",
+   "descriptionHtml": "<p>When the house music phenomenon was beginning, Chicago DJs like Ron Hardy and New Yorkers such as Frankie Knuckles and Larry Levan would edit records for their own purposes, removing the parts they felt to be superfluous, concentrating instead on extending grooves and hooks, often adding their own basic synth lines and toughening up the percussion with what have now become classic synthesizers and drum machines. Warehouse Classics Vol.3 holds 4 killer tracks going from obscure disco to new wave, first popularised at the Music Box and rarely heard anywhere else. Sir Leon Greg (another incarnation of Perseus Traxx) jams out then reinforces some edits of forgotten classics with a raw &amp; personal analogue treatment for a devastating full effect on the dance floor, that is a far cry from the proliferation of over-produced squeaky-clean software edits. These are basic, raw ideas thrown down quickly and capturing the energy on 1/4\" tape before moving on to the next set of sounds. Musically, it's as delightfully funky and uncomplicated as you'd expect, a mesh of disco tracks and heavy, effect laden, machine-funk. Essential Item !</p>",
+   "tracks": [
+    {
+     "name": "A1 Unknown 5",
+     "src": "war3a.mp3"
+    },
+    {
+     "name": "A2 Unknown 6",
+     "src": "war3a1.mp3"
+    },
+    {
+     "name": "B1 Unknown 7",
+     "src": "war3b.mp3"
+    },
+    {
+     "name": "B2 Unknown 8",
+     "src": "war3b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/unknow-3/"
+  },
+  {
+   "sku": "WBTTU0",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Cores For Spin EP",
+   "label": "Welcome Back To The Underground",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Welcome Back To The Underground",
+    "genre:house",
+    "Deep House",
+    "2013"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---cores-for-spin-ep-p-image-30032-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Atlantis Inferno (Part 1 & 2)",
+     "src": "wbttu0a.mp3"
+    },
+    {
+     "name": "A2 Undercover Lover",
+     "src": "wbttu0a1.mp3"
+    },
+    {
+     "name": "B1 Maximum Elevation",
+     "src": "wbttu0b.mp3"
+    },
+    {
+     "name": "B2 Beach Walk",
+     "src": "wbttu0b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-cores-for-spin-ep/"
+  },
+  {
+   "sku": "WBTTU04",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "House Rebuildition",
+   "label": "Welcome Back To The Underground",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Welcome Back To The Underground",
+    "genre:house",
+    "Deep House",
+    "2012"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---house-rebuildition-p-image-30033-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A2 DJ Aakmael - Crazy",
+     "src": "wbttu4a1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-house-rebuildition/"
+  },
+  {
+   "sku": "VSP33",
+   "qty": 2,
+   "cost": "5.19",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Vadim Svoboda",
+   "title": "CAT33 Op.7",
+   "label": "Patterns",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Patterns",
+    "genre:house",
+    "Minimal",
+    "2015"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----vadim-svoboda-a----cat33-op7-p-image-30026-grande.jpg",
+   "descriptionHtml": "<p>The patterns are direct recordings of the SPS1UW, drum machine solo, without any editing or external effects. The 100 patterns recordings, from number 1 to 99 are gathering in pairs, exception made for the number 1, alone on the first record. The Opus are following the chronological order of the recordings.</p>",
+   "tracks": [
+    {
+     "name": "A1 Pattern 64",
+     "src": "vsp33a.mp3"
+    },
+    {
+     "name": "B1 Pattern 65",
+     "src": "vsp33b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-vadim-svoboda-a-cat33-op7/"
+  },
+  {
+   "sku": "VKMP3-1",
+   "qty": 1,
+   "cost": "4.69",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "John Jatszebski",
+   "title": "La Tourelle",
+   "label": "Vinyl Kills MP3",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Vinyl Kills MP3",
+    "genre:house",
+    "2011"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----john-jatszebski-a----la-tourelle-p-image-30023-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 La Toureille",
+     "src": "vkmp31a.mp3"
+    },
+    {
+     "name": "B1 Funky Dreamer",
+     "src": "vkmp31b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-john-jatszebski-a-la-tourelle/"
+  },
+  {
+   "sku": "VISIO017",
+   "qty": 1,
+   "cost": "5.89",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Kemeticjust Presents Just One",
+   "title": "Stay My Way",
+   "label": "Visions Inc",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Visions Inc",
+    "genre:house",
+    "Deep House",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----kemeticjust-a--pts-just-one---stay-my-way-p-image-30020-grande.jpg",
+   "descriptionHtml": "<p>Justin Chapman (half of the Kemeticjust duo) is back with \"Stay My Way\", his first release on Visions Recordings. Inspired by a distant collaboration with Alex Attias, the Soul Original version features Chapman's signature vocal harmonies floating over Latin influenced house rhythm and melody to provide the motivation for feet and hips. The Just One Remix pushes things into the realm of Broken beats with a hard swing on the drums, and a deep and jazzy bass walk that gives edge to the keys and vox melodies. Classic Just One here!Justin has produced records for Neroli, RushHOur, Sonar Kollektiv and some collaboration with Recloose for Planet E and Deetron for Music Man. This single for Visions is a long overdue collaboration with an artist we wanted to work with since 2001 when Visions was based in London, so you can imagine how excited we are to take Justin on board and release this single.</p>",
+   "tracks": [
+    {
+     "name": "B1 Stay My Way (Just One Remix)",
+     "src": "visio017b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-kemeticjust-a-pts-just-one-stay-my-way/"
+  },
+  {
+   "sku": "VISIO015",
+   "qty": 1,
+   "cost": "5.89",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Anthony Nicholson Feat. William Kurk",
+   "title": "Confessions",
+   "label": "Visions Inc",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Visions Inc",
+    "genre:house",
+    "Deep House",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----anthony-nicholson-a--feat-william-kurk---confessions-p-image-30018-grande.jpg",
+   "descriptionHtml": "<p>Visions open mind and wide vision returns here with their 15th release continuing their journey into the world of electronic dance music On the A side Anthony and William Kurk have produced an amazing soulful vocal track mixing lush pads Rhodes and beautiful vocals sustained by a solid house beat. This is a sublime journey into a soft and beautiful Chicago deep house jam that we fell in love instantanely with and wanted to share itwith the music lovers and vinyl collectors.The B side is a jazz funk number that rolls deep into Rhodes chords, moog leads and funky basseline for an 8min 20 long amazing dancefloor instrumental bomb. With one track per side and with the great mastering and the loud cut , these two Chicago slices of goodness will find place in any dj bag for sure.</p>",
+   "tracks": [
+    {
+     "name": "A1 Confessions - Reflection",
+     "src": "visio015a.mp3"
+    },
+    {
+     "name": "B1 Azimuth (Suite n°1)",
+     "src": "visio015b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-anthony-nicholson-a-feat-william-kurk-confessions/"
+  },
+  {
+   "sku": "SYNCRO24",
+   "qty": 2,
+   "cost": "5.49",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "John Jastszebski",
+   "title": "Drone EP (Aybee remix)",
+   "label": "Syncrophone",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Syncrophone",
+    "genre:deephouse",
+    "2015"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----john-jastszebski--a----drone-ep--aybee-remix--p-image-29916-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "B1 Little",
+     "src": "syncro24b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-john-jastszebski-a-drone-ep-aybee-remix/"
+  },
+  {
+   "sku": "SRV-09",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Petr Serkin",
+   "title": "Junkyard",
+   "label": "Shanti Records",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Shanti Records",
+    "genre:house",
+    "Deep House",
+    "2011"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----petr-serkin--a----junkyard-p-image-29873-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Junkyard",
+     "src": "srv-09a.mp3"
+    },
+    {
+     "name": "A2 Cassiopeia",
+     "src": "srv-09a1.mp3"
+    },
+    {
+     "name": "B1 Junkyard (Lipelis & FILQ Remix)",
+     "src": "srv-09b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-petr-serkin-a-junkyard/"
+  },
+  {
+   "sku": "SPC11T",
+   "qty": 2,
+   "cost": "7.99",
+   "price": "13.99",
+   "weight": 0.9,
+   "vendor": "Matthew Dear",
+   "title": "Leave Luck To Heaven",
+   "label": "Spectral Sound",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Spectral Sound",
+    "genre:techno",
+    "Minimal",
+    "2003"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----matthew-dear--a----leave-luck-to-heaven-p-image-29867-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Nervous Laughter (Intro)",
+     "src": "spc11ta1.mp3"
+    },
+    {
+     "name": "A2 Fex",
+     "src": "spc11ta2.mp3"
+    },
+    {
+     "name": "A3 Just Us Now",
+     "src": "spc11ta3.mp3"
+    },
+    {
+     "name": "B1 The Crush",
+     "src": "spc11tb1.mp3"
+    },
+    {
+     "name": "B2 But For You",
+     "src": "spc11tb2.mp3"
+    },
+    {
+     "name": "B3 Room (Interlude)",
+     "src": "spc11tb3.mp3"
+    },
+    {
+     "name": "B4 In Unbending",
+     "src": "spc11tb4.mp3"
+    },
+    {
+     "name": "C1 Dog Days",
+     "src": "spc11tc1.mp3"
+    },
+    {
+     "name": "C2 Huffing Stuff",
+     "src": "spc11tc2.mp3"
+    },
+    {
+     "name": "C3 Reason And Responsibility",
+     "src": "spc11tc3.mp3"
+    },
+    {
+     "name": "D1 You're Fucking Crazy",
+     "src": "spc11td1.mp3"
+    },
+    {
+     "name": "D2 It's Over Now",
+     "src": "spc11td2.mp3"
+    },
+    {
+     "name": "D3 Machete (Outro)",
+     "src": "spc11td3.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-matthew-dear-a-leave-luck-to-heaven/"
+  },
+  {
+   "sku": "SOL-001",
+   "qty": 2,
+   "cost": "5.29",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Arno E. Mathieu",
+   "title": "The Existence Project (Juju & Jordash remix)",
+   "label": "Solarism",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Solarism",
+    "genre:house",
+    "Deep House",
+    "2015"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----arno-e-mathieu--a----the-existence-project---a-href----juju---jordash--a--remix--p-image-29856-grande.jpg",
+   "descriptionHtml": "<p>Solarism is the result of a common fascination for landscapes and a passion for contemplation.After two decades of an unbreakable friendship, we have finaly imaginated this protean entity to express what contemplation has offered us and how it connects us to the world, describing those experiences through music compositions, dj performances and welcoming other artists to release their art.We are really happy to introduce you to this new space of expression, with two Arno E. Mathieu's pieces of music and a Juju &amp; Jordash remix.On A1, as an expressive musical landscape, « Ginger &amp; Lemon » describes a melancolic journey, starting with a balearic theme over a 707 tom groove, a melodic bass-line and some intense chords till a dark and tragic synth ending. A2 is the Juju &amp; Jordash remix of « Ginger &amp; Lemon » in a real moody Jacking &amp; swinging style, perfect for the crazyness of club's peaktime. On B1 « Hapax» is another Arno's long narrative jam of acid and melodic synth, over a powerful bass-line and a driving drum, recounting the appearance of something which happen only once, but which always let his imprint.B2 Is the Arno's Drumless version of « Hapax » for a more contemplative experience...Welcome in SOLARISM !</p>",
+   "tracks": [
+    {
+     "name": "A1 Ginger & Lemon",
+     "src": "sol001a.mp3"
+    },
+    {
+     "name": "A2 Ginger & Lemon (Juju & Jordash Remix)",
+     "src": "sol001a1.mp3"
+    },
+    {
+     "name": "B1 Hapax",
+     "src": "sol001b.mp3"
+    },
+    {
+     "name": "B2 Hapax (Landscape Version)",
+     "src": "sol001b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-arno-e-mathieu-a-the-existence-project-a-href-juju-jordash-a-remix/"
+  },
+  {
+   "sku": "SOL-002",
+   "qty": 2,
+   "cost": "5.29",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Franck Roger",
+   "title": "Tiger In The Hood",
+   "label": "Solarism",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Solarism",
+    "genre:house",
+    "Deep House",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----franck-roger--a----tiger-in-the-hood-p-image-29857-grande.jpg",
+   "descriptionHtml": "<p>Solarism is the result of a common fascination for landscapes and a passion for contemplation. After two decades of an unbreakable friendship, we have finaly imaginated this protean entity to express what contemplation has offered us and how it connects us to the world, describing those experiences through music compositions, dj performances and welcoming other artists to release their art.After our first release with Arno E. Mathieu \"Existance Project\", we are really proud to welcome one of our musical friend on Solarism, the non-stop track maker from Home Invasion label, Franck Roger !On A1 Franck brings a real fusion of Cosmics and classic Deep House vibes, remembering his first love with electronic music but definitely oriented to his nowaday modern vision of sounds. The melodic groove of the calimbas percussions drives you till the heart of the track and his swinging drum, to never let you go and brings you up in a neverending hypnotic mind dance. On B1, Arno E. Mathieu version push the hypnotic vibe of \"Tiger in The Hood\" using the original arpegiator theme, and brings the track to a deep techno level for a textured and anthemic experience. Ponctuated by a strings hit appearence and supported by a non stop heavy bass-line, the track progression brings us till a melodic synth conclusion true to Arno fusionned style...Welcome back in SOLARISM !</p>",
+   "tracks": [
+    {
+     "name": "A1 Tiger In The Hood",
+     "src": "sol002a.mp3"
+    },
+    {
+     "name": "B1 Tiger In The Hood (Arno E Mathieu Remix)",
+     "src": "sol002b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-franck-roger-a-tiger-in-the-hood/"
+  },
+  {
+   "sku": "SLHS006",
+   "qty": 2,
+   "cost": "7.19",
+   "price": "12.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Hors Série 06",
+   "label": "Série Limitée Hors Série",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Série Limitée Hors Série",
+    "genre:house",
+    "Deep House",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---hors-serie-06-p-image-29850-grande.jpg",
+   "descriptionHtml": "<p>To celebrate this new year Série Limitée is proud to announce a new release on Hors Série sub label. Whitek project was born in 2011 from the collaboration between two Italian producers: Mud.On &amp; Mauro Rizla. This is not about hype or chasing music trends, Whitek has always been about pushing the boundaries of electronic music through an endless search and deep dive exploration of any kind of sounds. A groovy blend, offering various styles and traveling between past and future. With one artist per side, we are moving away from our standard VA format, always used on Série Limitée releases. Inside this \"Papier-mâché\" sleeve, you will find a 12\" Vinyl containing 4 rough and eclectic tracks in a universe where Deep embraces Dub sonorities.</p>",
+   "tracks": [
+    {
+     "name": "A1 Mud.On - Continue",
+     "src": "slhs006a1.mp3"
+    },
+    {
+     "name": "A2 Mud.On - Light Up",
+     "src": "slhs006a2.mp3"
+    },
+    {
+     "name": "B1 Unpronounceable - Mai Stato",
+     "src": "slhs006b1.mp3"
+    },
+    {
+     "name": "B2 Unpronounceable - Roma",
+     "src": "slhs006b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-hors-serie-06/"
+  },
+  {
+   "sku": "SL-010",
+   "qty": 2,
+   "cost": "6.49",
+   "price": "11.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Série Limitée 010",
+   "label": "Série Limitée",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Série Limitée",
+    "genre:house",
+    "Deep House",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---serie-limitee-010-p-image-29845-grande.jpg",
+   "descriptionHtml": "<p>While frontiers currently seem to be (re)claimed and shutting down, we, at Série Limitée, prefer going against the consensus. We proudly launch the 10th release opening up doors to four new artists, Deep88, Sofotalk, Kisk and The Happy Man. From Italy to Spain, our little musical caravan travels and wanders on paths and tracks made out of raw house beat leaves, fusion jazz trunks and deep groove fields, to bring to you this new VA, our 10th, faithful to our long time recipe: 400 exclusive press. Deep88 is officially in charge of welcoming you inside and of setting the tone. He will take you in with his track \"Wave House\". Further up our musical trail, we'll start hearing the hints of the next step, our next stop: \"More Than A Memory\", by Sofatalk. On the road again, and we head to the B-side of things. We stay in close connection with Italy with \"Clean Up &amp; Down\" from Kisk. There is no good party without a great closure, and it's all even better with The Happy Man, closing the journey with \"Pizza Hug\".</p>",
+   "tracks": [
+    {
+     "name": "A1 Deep88 - Wave House",
+     "src": "sl-010a.mp3"
+    },
+    {
+     "name": "A2 Sofatalk - More Than A Memory",
+     "src": "sl-010a1.mp3"
+    },
+    {
+     "name": "B1 Kisk - Clean Up & Down",
+     "src": "sl-010b.mp3"
+    },
+    {
+     "name": "B2 The Happy Man - Pizza Hug",
+     "src": "sl-010b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-serie-limitee-010/"
+  },
+  {
+   "sku": "SL-003",
+   "qty": 2,
+   "cost": "5.69",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Série Limitée 003",
+   "label": "Série Limitée",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Série Limitée",
+    "genre:house",
+    "Deep House",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---serie-limitee-003-p-image-29839-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Joey Kay - Sho Me Watchu Got",
+     "src": "sl003a1.mp3"
+    },
+    {
+     "name": "A2 Shyam - Raw Deal",
+     "src": "sl003a2.mp3"
+    },
+    {
+     "name": "B1 Steve Frisco - On & On",
+     "src": "sl003b1.mp3"
+    },
+    {
+     "name": "B2 Desos - Bumping",
+     "src": "sl003b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-serie-limitee-003/"
+  },
+  {
+   "sku": "SL-004",
+   "qty": 2,
+   "cost": "5.69",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Série Limitée 004",
+   "label": "Série Limitée",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Série Limitée",
+    "genre:house",
+    "Deep House",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---serie-limitee-004-p-image-29841-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Lady Blacktronica - Never Heard The Word Impossible",
+     "src": "sl-004a1.mp3"
+    },
+    {
+     "name": "A2 Freischwimmer - You Want",
+     "src": "sl-004a2.mp3"
+    },
+    {
+     "name": "B1 Deymare - Back To The House",
+     "src": "sl-004b1.mp3"
+    },
+    {
+     "name": "B2 E.r.m.a.n. & Abtomat - Shahh",
+     "src": "sl-004b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-serie-limitee-004/"
+  },
+  {
+   "sku": "SL-001",
+   "qty": 2,
+   "cost": "5.69",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Série Limitée 001",
+   "label": "Série Limitée",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Série Limitée",
+    "genre:house",
+    "Deep House",
+    "2013"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist--serie-limitee-001-p-image-29836-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Joey Kay - Full Flight",
+     "src": "sl-001a1.mp3"
+    },
+    {
+     "name": "A2 Steve Frisco - Red Zone",
+     "src": "sl-001a2.mp3"
+    },
+    {
+     "name": "B1 E.r.m.a.n. & Abtomat - El Gatito",
+     "src": "sl-001b1.mp3"
+    },
+    {
+     "name": "B2 E.r.m.a.n. & Abtomat - El Gatito (Monsieur Cedric Backroom Mix)",
+     "src": "sl-001b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-serie-limitee-001/"
+  },
+  {
+   "sku": "S3AREC010",
+   "qty": 2,
+   "cost": "5.79",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Llorca",
+   "title": "The Garden Remix EP",
+   "label": "S3A Recordings",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:S3A Recordings",
+    "genre:house",
+    "Deep House",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----llorca--a-----the-garden-remix-ep-p-image-29818-grande.jpg",
+   "descriptionHtml": "<p>Llorca known for the success of his first album on F Communication in 2001, returned in 2017 for his second album called The Garden on Must Have Jazz / Membran. This album was a great opportunity for S3A Records to work with him on the Remix EP of this second album. Cuthead, S3A, Souleance and Rim Laurens make here 4 great remixes in completely different styles. This EP goes from the stomping house of Cuthead to Rim Laurens' breakbeat ambient, passing by S3A emotional disco/house track featuring Georg Levin (Sonar Kollektiv/BBE). S3A Records is thrilled to present you Llorca's The Garden Remix EP.</p>",
+   "tracks": [
+    {
+     "name": "A1 Waiting (Cuthead Remix)",
+     "src": "s3arec010a1.mp3"
+    },
+    {
+     "name": "A2 Waiting (Souleance Remix)",
+     "src": "s3arec010a2.mp3"
+    },
+    {
+     "name": "B1 All Right (S3A Remix)",
+     "src": "s3arec010b1.mp3"
+    },
+    {
+     "name": "B2 Waiting (Rim Laurens Remix)",
+     "src": "s3arec010b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-llorca-a-the-garden-remix-ep/"
+  },
+  {
+   "sku": "S3AREC005",
+   "qty": 2,
+   "cost": "5.19",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "S3A",
+   "title": "Gorodo 500 EP",
+   "label": "S3A Recordings",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:S3A Recordings",
+    "genre:house",
+    "Deep House",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----s3a--a----gorodo-500-ep-p-image-29816-grande.jpg",
+   "descriptionHtml": "<p>The 5th release of the S3A RECORDS is done by the label owner: S3A. Two musical and personal pumping tracks and a blasting hit on the full size for this great release. One step forward in the S3A vision, right between Raw sampling house, musicality and dancefloor music! Great release from the Sampling as an art records label owner: S3A. Two musical pumping tracks and a blasting hit on the full size for this tasteful record!! Right between Raw sampling house, musicality and dancefloor efficiency! A Must have !</p>",
+   "tracks": [
+    {
+     "name": "A1 The Georges",
+     "src": "s3arec005a.mp3"
+    },
+    {
+     "name": "A2 Valenticam Outro",
+     "src": "s3arec005a1.mp3"
+    },
+    {
+     "name": "B1 Using famous voices (The Ravis version)",
+     "src": "s3arec005b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-s3a-a-gorodo-500-ep/"
+  },
+  {
+   "sku": "S3AREC006",
+   "qty": 2,
+   "cost": "5.19",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Henri L",
+   "title": "The Antidote EP",
+   "label": "S3A Recordings",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:S3A Recordings",
+    "genre:house",
+    "Deep House",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----henri-l--a----the-antidote-ep-p-image-29814-grande.jpg",
+   "descriptionHtml": "<p>After Neue Grafik , the S3A Records team releases another great new blooded talent from Germany : Henry L ! The \"Gemini\" track, clearly for the MCDE lovers, is a smashing hit. It goes forward a sexy downtempo interlude: Dust it off. To finish the side, \"Dice game\" is a great deep house track done in collaboration with Matt Flores and contains live played \"MK1 Rhodes, drums, percussions...\" The B side comes with two great remixes from S3A and Cuthead of the A side tracks with a Henry L hiphop badass skit between! A great release from the S3A RECORDS team for sure!</p>",
+   "tracks": [
+    {
+     "name": "A1 Gemini",
+     "src": "s3arec006a.mp3"
+    },
+    {
+     "name": "A2 Dust It Off (Interlude)",
+     "src": "s3arec006a1.mp3"
+    },
+    {
+     "name": "A3 Dice Games (Ft. Matt Flores)",
+     "src": "s3arec006a2.mp3"
+    },
+    {
+     "name": "B1 Gemini (S3A Remix)",
+     "src": "s3arec006b.mp3"
+    },
+    {
+     "name": "B2 Disco Tie (Interlude)",
+     "src": "s3arec006b1.mp3"
+    },
+    {
+     "name": "B3 Dice Games (Cuthead Remix)",
+     "src": "s3arec006b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-henri-l-a-the-antidote-ep/"
+  },
+  {
+   "sku": "S3AREC001",
+   "qty": 2,
+   "cost": "5.09",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "S3A",
+   "title": "Note Notes Noten EP",
+   "label": "S3A Recordings",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:S3A Recordings",
+    "genre:house",
+    "Deep House",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----s3a--a----note-notes-noten-ep-p-image-29810-grande.jpg",
+   "descriptionHtml": "<p>This is the first release of the low awaited Sampling As An Art Label. Owned by Parisian house artist S3A, the four tracks of this ep are merging the 4 aims of the Concrete Parties resident: Dynamism, Musicality, Groove and Aliveness. After several years of active productions on labels as Phonogramme, Hold Youth, 4Lux, Concrete Music, Local Talk and Faces Records; S3A decided to make is own structure to promote his vision of music and produce the artists he loves. Let's welcome this truly ethical Label!! Looping Strings\" and \"Seekin'sunshine\" are two feet stomping anthems, with massive sampled themes. \"The First Year\" and \"The 4th\" are more musical and emotional beautiful productions. This Ep is very personal and is released to last decades!\"</p>",
+   "tracks": [
+    {
+     "name": "A1 Looping Strings",
+     "src": "s3arec001a.mp3"
+    },
+    {
+     "name": "A2 The First Year",
+     "src": "s3arec001a1.mp3"
+    },
+    {
+     "name": "B2 The 4th (variation 2)",
+     "src": "s3arec001b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-s3a-a-note-notes-noten-ep/"
+  },
+  {
+   "sku": "S3AREC002",
+   "qty": 2,
+   "cost": "5.09",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Neue Grafik",
+   "title": "Solal EP",
+   "label": "S3A Recordings",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:S3A Recordings",
+    "genre:house",
+    "Deep House",
+    "2015"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----neue-grafik--a----solal-ep-p-image-29813-grande.jpg",
+   "descriptionHtml": "<p>For the second release of S3A RECORDS, S3A chose the most talented Parisian New blooded artist nowadays: Neue Grafik ! He has Jazz, funk and hiphop roots and his house music sweats all of these influences. This ep goes from \"great sample based house musi\"c to \"Saxophone played bridges\" passing by delicious Piano interludes witch can demonstrate all breadth of his talent. A release made to last for years with a Classy delightful efficiency.</p>",
+   "tracks": [
+    {
+     "name": "A1 FooFoo",
+     "src": "s3arec002a.mp3"
+    },
+    {
+     "name": "A2 Funky Lilas (Skit)",
+     "src": "s3arec002a1.mp3"
+    },
+    {
+     "name": "A3 For Tap Water",
+     "src": "s3arec002a2.mp3"
+    },
+    {
+     "name": "B1 Botzaris II",
+     "src": "s3arec002b.mp3"
+    },
+    {
+     "name": "B2 Louvre (Skit)",
+     "src": "s3arec002b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-neue-grafik-a-solal-ep/"
+  },
+  {
+   "sku": "ROBSOULLTD028",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Anhanguera",
+   "title": "Pieces of Déjà Vu",
+   "label": "Robsoul Limited",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul Limited",
+    "genre:house",
+    "2010"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----anhanguera--a----pieces-of-deja-vu-p-image-29787-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Made In Loveland",
+     "src": "robsoulltd028a.mp3"
+    },
+    {
+     "name": "A2 Groove Inside",
+     "src": "robsoulltd028a1.mp3"
+    },
+    {
+     "name": "B1 How We Knew",
+     "src": "robsoulltd028b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-anhanguera-a-pieces-of-deja-vu/"
+  },
+  {
+   "sku": "ROBSOULLTD020",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "#20",
+   "label": "Robsoul Limited",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul Limited",
+    "genre:house",
+    "2009"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist----20-p-image-29782-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Dinamoe - Born 1920",
+     "src": "robsoulltd020a.mp3"
+    },
+    {
+     "name": "A2 The Sexicanz - Diggin",
+     "src": "robsoulltd020a1.mp3"
+    },
+    {
+     "name": "B1 Phono Jones - Jadas Groove",
+     "src": "robsoulltd020b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/1-various-artist-20/"
+  },
+  {
+   "sku": "ROBSOULLTD010",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Eddie Leader",
+   "title": "Proper Wow EP",
+   "label": "Robsoul Limited",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul Limited",
+    "genre:house",
+    "2007"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----eddie-leader--a----proper-wow-ep-p-image-29775-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Listen Up",
+     "src": "robsoulltd010a1.mp3"
+    },
+    {
+     "name": "A2 Got No Work",
+     "src": "robsoulltd010a2.mp3"
+    },
+    {
+     "name": "B1 Proper Wow",
+     "src": "robsoulltd010b1.mp3"
+    },
+    {
+     "name": "B2 The Pit",
+     "src": "robsoulltd010b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-eddie-leader-a-proper-wow-ep/"
+  },
+  {
+   "sku": "ROBSOUL79",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "The Sexicanz",
+   "title": "Bring Some Weed (Hector Morales remix)",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2009"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----the-sexicanz--a----bring-some-weed-hector-morales-rmx-p-image-29709-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A2 Bring Some Weed To The DJ Booth",
+     "src": "robsoul79a1.mp3"
+    },
+    {
+     "name": "B1 Bring Some Weed To The DJ Booth (Hector Moralez Ghetto Mix)",
+     "src": "robsoul79b.mp3"
+    },
+    {
+     "name": "B2 Danky Fonk",
+     "src": "robsoul79b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-the-sexicanz-a-bring-some-weed-hector-morales-rmx/"
+  },
+  {
+   "sku": "ROBSOUL56",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Miss Mee",
+   "title": "Rubba Biskit",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2007"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----miss-mee--a----rubba-biskit-p-image-29697-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Rubba Biskit",
+     "src": "robsoul56a1.mp3"
+    },
+    {
+     "name": "B1 Bailar Contigo",
+     "src": "robsoul56b1.mp3"
+    },
+    {
+     "name": "B2 Rubba Biskit (Bassflex Dub)",
+     "src": "robsoul56b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-miss-mee-a-rubba-biskit/"
+  },
+  {
+   "sku": "ROBSOUL46",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Cpen",
+   "title": "Stack Of Yesterdays EP (The Dopeheadz remix)",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2006"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----cpen--a----stack-of-yesterdays-ep--the-dopeheadz-remix--p-image-29692-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Stack Of Yesterdays (The Dopeheadz Remix)",
+     "src": "robsoul46a1.mp3"
+    },
+    {
+     "name": "A2 Stack Of Yesterdays",
+     "src": "robsoul46a2.mp3"
+    },
+    {
+     "name": "B1 Don't Be Scared",
+     "src": "robsoul46b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-cpen-a-stack-of-yesterdays-ep-the-dopeheadz-remix/"
+  },
+  {
+   "sku": "ROBSOUL52",
+   "qty": 1,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Toe Jam Feat Rachel Modest",
+   "title": "You Can'Hurt Me",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2007"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----toe-jam--a--feat-rachel-modest---you-can-hurt-me-p-image-29696-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 You Can't Hurt Me (Toe Jam & JD73 Remix)",
+     "src": "robsoul52a1.mp3"
+    },
+    {
+     "name": "A2 You Can't Hurt Me (High Caliber's Stripped Down Dub)",
+     "src": "robsoul52a2.mp3"
+    },
+    {
+     "name": "B1 You Can't Hurt Me (High Caliber's Funky Dancefloor Dub)",
+     "src": "robsoul52b1.mp3"
+    },
+    {
+     "name": "B2 You Can't Hurt Me (DJ Rork RK's Dub)",
+     "src": "robsoul52b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-toe-jam-a-feat-rachel-modest-you-can-hurt-me/"
+  },
+  {
+   "sku": "ROBSOUL160",
+   "qty": 2,
+   "cost": "5.29",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Hideto Omura",
+   "title": "Move It Like You Know",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----hideto-omura--a----move-it-like-you-know-p-image-29745-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Move It Like You Know",
+     "src": "robsoul160a.mp3"
+    },
+    {
+     "name": "A2 My People",
+     "src": "robsoul160a1.mp3"
+    },
+    {
+     "name": "B1 Swing & Shout",
+     "src": "robsoul160b.mp3"
+    },
+    {
+     "name": "B2 Breaking It Down",
+     "src": "robsoul160b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-hideto-omura-a-move-it-like-you-know/"
+  },
+  {
+   "sku": "ROBSOUL163",
+   "qty": 2,
+   "cost": "5.29",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Arturo Garces",
+   "title": "Storrytelling EP",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----arturo-garces--a----storrytelling-ep-p-image-29747-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Another Day",
+     "src": "robsoul163a.mp3"
+    },
+    {
+     "name": "A2 Deep Inside Of You",
+     "src": "robsoul163a1.mp3"
+    },
+    {
+     "name": "B1 Storytelling",
+     "src": "robsoul163b.mp3"
+    },
+    {
+     "name": "B2 Delight",
+     "src": "robsoul163b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-arturo-garces-a-storrytelling-ep/"
+  },
+  {
+   "sku": "ROBSOUL148",
+   "qty": 2,
+   "cost": "5.29",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Phil Weeks",
+   "title": "A Woman Alone",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2015"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----phil-weeks--a----a-woman-alone-p-image-29739-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 A Woman Alone",
+     "src": "robsoul148a.mp3"
+    },
+    {
+     "name": "B1 Queen of Fools",
+     "src": "robsoul148b.mp3"
+    },
+    {
+     "name": "B2 Shades In Creation",
+     "src": "robsoul148b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-phil-weeks-a-a-woman-alone/"
+  },
+  {
+   "sku": "ROBSOUL133",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Phil Weeks feat Ladybird",
+   "title": "Natural High",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----phil-weeks--a--feat-ladybird---natural-high-p-image-29730-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 OG Mix",
+     "src": "robsoul133a.mp3"
+    },
+    {
+     "name": "A2 Unplugged",
+     "src": "robsoul133a1.mp3"
+    },
+    {
+     "name": "B1 Baby Dub",
+     "src": "robsoul133b.mp3"
+    },
+    {
+     "name": "B2 Higher Mix",
+     "src": "robsoul133b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-phil-weeks-a-feat-ladybird-natural-high/"
+  },
+  {
+   "sku": "ROBSOUL137",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Javi Bora & Le Vinyl",
+   "title": "The Secret EP",
+   "label": "Robsoul",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Robsoul",
+    "genre:house",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----javi-bora---le-vinyl--a----the-secret-ep-p-image-29732-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 La Danza",
+     "src": "robsoul137a.mp3"
+    },
+    {
+     "name": "A2 Obsession",
+     "src": "robsoul137a1.mp3"
+    },
+    {
+     "name": "B1 Old Beats",
+     "src": "robsoul137b.mp3"
+    },
+    {
+     "name": "B2 Back 2 Back",
+     "src": "robsoul137b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-javi-bora-le-vinyl-a-the-secret-ep/"
+  },
+  {
+   "sku": "REMAKE011",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Remake Musique #11",
+   "label": "Remake Musique",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Remake Musique",
+    "genre:house",
+    "2012"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---remake-musique--11-p-image-29671-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Sam Clarence - NYC Feeling",
+     "src": "remake011a.mp3"
+    },
+    {
+     "name": "A2 Sam Clarence - U Dig",
+     "src": "remake011a1.mp3"
+    },
+    {
+     "name": "B1 MR X - 93 Concept",
+     "src": "remake011b.mp3"
+    },
+    {
+     "name": "B2 Sam Bati - Grace",
+     "src": "remake011b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-remake-musique-11/"
+  },
+  {
+   "sku": "PR-015T",
+   "qty": 2,
+   "cost": "5.69",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Siler",
+   "title": "Still A Kid EP (Feat Flabaire)",
+   "label": "Popcorn",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Popcorn",
+    "genre:house",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----siler--a----still-a-kid-ep--feat-flabaire--p-image-29581-grande.jpg",
+   "descriptionHtml": "<p>For his first solo record label founder Antoine Molkhou aka Siler present us his \"Still a kid\" Ep. Two orignial tracks and the a great collaboration on \"Spatial Purim\" with the Popcorn Family member Flabaire.</p>",
+   "tracks": [
+    {
+     "name": "A1 Saint Eustache",
+     "src": "pr015a.mp3"
+    },
+    {
+     "name": "A2 Rue Vignon",
+     "src": "pr015a1.mp3"
+    },
+    {
+     "name": "B1 Spatial Purim Siler Feat Flabaire",
+     "src": "pr015b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-siler-a-still-a-kid-ep-feat-flabaire/"
+  },
+  {
+   "sku": "PHONOGRAMME25",
+   "qty": 2,
+   "cost": "5.69",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Stephane & Alex Attias",
+   "title": "Distant Planet Sync",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----stephane---alex-attias--a----distant-planet-sync-p-image-29552-grande.jpg",
+   "descriptionHtml": "<p>Official re-edition of Distant Planet &amp; Sync done by Attias Brothers. \"Distant Planet\" released on Neroli in 2000 &amp; licensed on Daniel Bell mix \"The Button Down Mind Strikes Back \"in 2003 is incredible emotional track. \"Sync\" produced on Alex Attias Alias Freedom Soundz in 2003 for west london vibes.</p>",
+   "tracks": [
+    {
+     "name": "A1 Stephane Attias - Distant Planet",
+     "src": "phonogramme25a1.mp3"
+    },
+    {
+     "name": "B1 Freedom Soundz - Sync",
+     "src": "phonogramme25b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-stephane-alex-attias-a-distant-planet-sync/"
+  },
+  {
+   "sku": "PHONOGRAMME9",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Oleg Poliakov",
+   "title": "In Its Simplest Device EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2013"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----oleg-poliakov--a----in-its-simplest-device-ep-p-image-29536-grande.jpg",
+   "descriptionHtml": "<p>Mr. Oleg Poliakov joins the Phonogramme team. Also known for his releases under the 'Skat' moniker, Oleg's early production career was built on creating beats for Hip-Hop MC's and lending his studio skills to Rappers. Switching to Radio production, he went onto to work with French national stations, further enhancing his technical skills. It was at this time his began to explore electronic music as a composer. With a sound that strays from specifics, he looks to create his own compositions using a subtle combo of all electronic worlds. His early releases on labels including Karat and Sthlmaudio won him acclaim, but it is his releases for Circus Company that have really put him on the map.</p>",
+   "tracks": [
+    {
+     "name": "A1 #1",
+     "src": "phonogramme9a.mp3"
+    },
+    {
+     "name": "B1 #2",
+     "src": "phonogramme9b.mp3"
+    },
+    {
+     "name": "B2 #3",
+     "src": "phonogramme9b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-oleg-poliakov-a-in-its-simplest-device-ep/"
+  },
+  {
+   "sku": "PHONOGRAMME22",
+   "qty": 2,
+   "cost": "5.39",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Chasindub",
+   "title": "Still Here EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----chasindub--a----still-here-ep-image-29545-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Still Here",
+     "src": "phonogramme22a.mp3"
+    },
+    {
+     "name": "A2 Yellowstrate",
+     "src": "phonogramme22a1.mp3"
+    },
+    {
+     "name": "B1 She Is",
+     "src": "phonogramme22b.mp3"
+    },
+    {
+     "name": "B2 Monza",
+     "src": "phonogramme22b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-chasindub-a-still-here-ep/"
+  },
+  {
+   "sku": "PHONOGRAMME23",
+   "qty": 2,
+   "cost": "5.49",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "John Jastszebski",
+   "title": "Seasons (Kai Alcé rmx)",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----john-jastszebski--a----seasons--kai-alce-rmx--p-image-29548-grande.jpg",
+   "descriptionHtml": "<p>French producer and DJ John Jastszebski has been involved in the French and global underground House and Techno scene for over a decade now, releasing on imprints such as D'julz' Bass Culture, Phil Weeks' Robsoul, Syncrophone Recordings and of course Phonogramme where he returns to here. The original mix of lead track 'Season' takes the lead via infectious stab sequences, snaking subs and raw organic percussion before Kai Alce's 'Restructure' of 'Season' follows and tips the focusover to airy chords, jazz-tinged lead melodies and a bumpy rhythmic swing. 'Illusion' follows and sees Jastszebski focus on a more stripped-back aesthetic with rolling drums, dusty string samples and warm Rhodes driving the composition. 'Gracelend' then closes the package with smooth, unfolding pad melodies, crunch drum sounds and a murky, hypnotic feel.</p>",
+   "tracks": [
+    {
+     "name": "A1 Season",
+     "src": "phonogramme23a.mp3"
+    },
+    {
+     "name": "A2 Season (Kai Alcé's Restructure)",
+     "src": "phonogramme23a1.mp3"
+    },
+    {
+     "name": "B1 Illusion",
+     "src": "phonogramme23b.mp3"
+    },
+    {
+     "name": "B2 Graceland",
+     "src": "phonogramme23b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-john-jastszebski-a-seasons-kai-alce-rmx/"
+  },
+  {
+   "sku": "PHONOGRAMME7",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Professor Inc Feat Lady Blacktronika",
+   "title": "Jewel Classic EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2013"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----professor-inc--a--feat-lady-blacktronika---jewel-classic-ep-p-image-29535-grande.jpg",
+   "descriptionHtml": "<p>Professor Inc returns on Phonogramme! This time he called the voice of Lady Blaktronika to complete this beautiful deep house package.</p>",
+   "tracks": [
+    {
+     "name": "A1 Jewel Classic",
+     "src": "phonogramme7a.mp3"
+    },
+    {
+     "name": "B1 Music Box",
+     "src": "phonogramme7b1.mp3"
+    },
+    {
+     "name": "B2 Jewel Classic (Dub Cut)",
+     "src": "phonogramme7b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-professor-inc-a-feat-lady-blacktronika-jewel-classic-ep/"
+  },
+  {
+   "sku": "PHONOGRAMME20",
+   "qty": 2,
+   "cost": "5.19",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Professor Inc",
+   "title": "Copper Oil EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----professor-inc--a----copper-oil-ep-p-image-29544-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 White Belt, Green Stripe",
+     "src": "phonogramme20a.mp3"
+    },
+    {
+     "name": "B1 Boy",
+     "src": "phonogramme20b.mp3"
+    },
+    {
+     "name": "B2 Mental Handicap",
+     "src": "phonogramme20b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-professor-inc-a-copper-oil-ep/"
+  },
+  {
+   "sku": "PHONOGRAMME21",
+   "qty": 2,
+   "cost": "5.39",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Siler & Dima",
+   "title": "Friends Chip EP",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----siler---dima--a----friends-chip-ep-p-image-29546-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 The Hunters",
+     "src": "phonogramme21a.mp3"
+    },
+    {
+     "name": "A2 Memoory",
+     "src": "phonogramme21a1.mp3"
+    },
+    {
+     "name": "B1 Willie Hutch Feat Le Loup",
+     "src": "phonogramme21b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-siler-dima-a-friends-chip-ep/"
+  },
+  {
+   "sku": "PHONOGRAMME10",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Jay Ka",
+   "title": "Everybody Need to Love (Norm Talley remix)",
+   "label": "Phonogramme",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Phonogramme",
+    "genre:house",
+    "Deep House",
+    "2013"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----jay-ka--a----everybody-need-to-love---a-href----norm-talley--a--remix--p-image-29538-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Everybody Needs To Love",
+     "src": "phonogramme10a.mp3"
+    },
+    {
+     "name": "A2 Go With The Flow",
+     "src": "phonogramme10a1.mp3"
+    },
+    {
+     "name": "B1 Everybody Needs To Love (Norm Talley Remix)",
+     "src": "phonogramme10b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-jay-ka-a-everybody-need-to-love-a-href-norm-talley-a-remix/"
+  },
+  {
+   "sku": "PG8",
+   "qty": 2,
+   "cost": "16.00",
+   "price": "27.99",
+   "weight": 1.35,
+   "vendor": "Point G",
+   "title": "#8",
+   "label": "Point G",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Point G",
+    "genre:house",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----point-g--a-----8-p-image-29529-grande.jpg",
+   "descriptionHtml": "<p>As POINT G first compilation is comin out digitally they were no way the Vinyl scene gets a Real dose of exclusive treat .For this Triple Pack Vinyl Only Release POINT G revamps some classics of the Label , adds a new cut and get Lazare Hoche for a reshape of a 98 classic in other words : \"Braka\" gets a serious new mix down with a frenzy pad , \"Indian \" some dope additional keys \" Druker\" becomes a soulish Fun Break beat oriented type of remix ( check also the Druker dub )\"Melik\" a new ruff cut \"Hands\" this 98 classic get a reshape by lazare hoche , fat &amp; fay.</p>",
+   "tracks": [
+    {
+     "name": "A1 Braka Revamp",
+     "src": "pg8a.mp3"
+    },
+    {
+     "name": "B1 Indian Revamp",
+     "src": "pg8b.mp3"
+    },
+    {
+     "name": "C1 Druker Revamp",
+     "src": "pg8c.mp3"
+    },
+    {
+     "name": "D1 Druker Revamp Dub",
+     "src": "pg8d.mp3"
+    },
+    {
+     "name": "E1 Melik",
+     "src": "pg8e.mp3"
+    },
+    {
+     "name": "F1 Hands (Lazare Hoche Reshape)",
+     "src": "pg8f.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-point-g-a-8/"
+  },
+  {
+   "sku": "PG9",
+   "qty": 2,
+   "cost": "12.99",
+   "price": "22.99",
+   "weight": 0.9,
+   "vendor": "Point G",
+   "title": "#9",
+   "label": "Point G",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Point G",
+    "genre:house",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----point-g--a-----9-p-image-29531-grande.jpg",
+   "descriptionHtml": "<p>POINT G is Back with a Double trouble Release that goes to the floor up to the ceiling from the \"Ether\" a sure floor fillers to \"Try to fight \" a Mental bass drivin with a fat dope A Beat , leads us to \"Nebula \" A Deep raw lofi instant classic when \"Cat Groove \" Blends an Electro feel with a deep NY vibe to Finish with \"Tom\" a minimal Tribal frenzyness A Must Have</p>",
+   "tracks": [
+    {
+     "name": "A1 Ether",
+     "src": "pg9a.mp3"
+    },
+    {
+     "name": "B1 Try To Fight",
+     "src": "pg9b.mp3"
+    },
+    {
+     "name": "C1 Nebula",
+     "src": "pg9c.mp3"
+    },
+    {
+     "name": "D1 Cat Groove",
+     "src": "pg9d1.mp3"
+    },
+    {
+     "name": "D2 Tom",
+     "src": "pg9d2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-point-g-a-9/"
+  },
+  {
+   "sku": "OREC002",
+   "qty": 2,
+   "cost": "5.99",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "II Faces",
+   "title": "EP (Guiliano Lomonte remix)",
+   "label": "Origine Rec",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Origine Rec",
+    "genre:house",
+    "Tech House",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----ii-faces--a----ep--guiliano-lomonte-remix--p-image-29523-grande.jpg",
+   "descriptionHtml": "<p>VINYL ONLY. Second release of ORIGINE REC including three Original Tracks from II FACES (SAULL &amp; BEN WEISS) and a crazy 303 remix from Guiliano Lomonte.</p>",
+   "tracks": [
+    {
+     "name": "A1 Need Yur (original)",
+     "src": "orec002a1.mp3"
+    },
+    {
+     "name": "A2 Need Yur (dub)",
+     "src": "orec002a2.mp3"
+    },
+    {
+     "name": "B1 Compakt (Guiliano Lomonte rmx)",
+     "src": "orec002b1.mp3"
+    },
+    {
+     "name": "B2 Compakt (original)",
+     "src": "0rec002b2.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-ii-faces-a-ep-guiliano-lomonte-remix/"
+  },
+  {
+   "sku": "NWR-3158",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Tony Lionni",
+   "title": "Loving You Ep",
+   "label": "Apt. International",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Apt. International",
+    "genre:house",
+    "Deep House",
+    "2012"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----tony-lionni--a----loving-you-ep-p-image-29515-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Loving You",
+     "src": "nwr-3158a.mp3"
+    },
+    {
+     "name": "B1 Afterhours",
+     "src": "nwr-3158b.mp3"
+    },
+    {
+     "name": "B2 Anubis",
+     "src": "nwr-3158b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-tony-lionni-a-loving-you-ep/"
+  },
+  {
+   "sku": "NUMOMENT011",
+   "qty": 2,
+   "cost": "5.49",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Torre Bros",
+   "title": "Melted faces EP",
+   "label": "Nu Moment",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Nu Moment",
+    "genre:house",
+    "2014"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----torre-bros--a----melted-faces-ep-p-image-30081-grande.jpg",
+   "descriptionHtml": "<p>TorreBros (Numoment Recordings / Komplex De Deep) is a french duo delivering in Melted Faces a subtle collage of samples and original floating textures. Melted Faces original mix reminds, by its driving beats and low-slung bass, the early nineties Detroit moisture. Borrowed Identity (Mistress Recordings, Quintessentials), a German-Romanian producer, which last productions has been released on DVS1's new imprint 'Mistress', gives here his layback and \"savoureuse\" interpretation by rearranging the original sample groove. Dj Steef (Retrofit / Gomma / Numoment Recordings), the mysterious french producer, finalized the EP with 2 more deep and downtempo remixes with a catchy and seductive rolling bass perfectly seated on a powerfull drum loop pattern.</p>",
+   "tracks": [
+    {
+     "name": "A1 Melted Faces (Original Mix)",
+     "src": "numoment011a.mp3"
+    },
+    {
+     "name": "A2 Melted Faces (Borrowed Identity Remix)",
+     "src": "numoment011a1.mp3"
+    },
+    {
+     "name": "B1 Melted Faces (Dj Steef Raw Version)",
+     "src": "numoment011b.mp3"
+    },
+    {
+     "name": "B2 Melted Faces (Dj Steef War Version)",
+     "src": "numoment011b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-torre-bros-a-melted-faces-ep/"
+  },
+  {
+   "sku": "LTD02",
+   "qty": 2,
+   "cost": "5.79",
+   "price": "10.99",
+   "weight": 0.5,
+   "vendor": "Tommy Vicari Jnr",
+   "title": "LTD02",
+   "label": "Les Temps Difficiles",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Les Temps Difficiles",
+    "genre:house",
+    "Deep House",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----tommy-vicari-jnr--a----ltd02-p-image-29403-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Midu - Salvame Selva",
+     "src": "ltd02a.mp3"
+    },
+    {
+     "name": "A2 Midu - Salvame Selva (Tommy Vicari jnr)",
+     "src": "ltd02a1.mp3"
+    },
+    {
+     "name": "B1 Prang - Last Few Bars",
+     "src": "ltd02b.mp3"
+    },
+    {
+     "name": "B2 Nils Diezel - Moody Sundays",
+     "src": "ltd02b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-tommy-vicari-jnr-a-ltd02/"
+  },
+  {
+   "sku": "JTM006",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Okain, Varolsav, Alex Dee, Yakine",
+   "title": "EP",
+   "label": "Jetaime Records",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Jetaime Records",
+    "genre:house",
+    "Tech House",
+    "2009"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----okain--a----a-href----varolsav--a----a-href----alex-dee--a----a-href----yakine--a-p-image-29282-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Yakine - Prinos",
+     "src": "jtm006a.mp3"
+    },
+    {
+     "name": "A2 Varoslav - All About Love",
+     "src": "jtm006a1.mp3"
+    },
+    {
+     "name": "B1 Alex Dee - Welcome",
+     "src": "jtm006b.mp3"
+    },
+    {
+     "name": "B2 Okain - Daytona",
+     "src": "jtm006b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-okain-a-a-href-varolsav-a-a-href-alex-dee-a-a-href-yakine-a/"
+  },
+  {
+   "sku": "EKLO024",
+   "qty": 2,
+   "cost": "5.39",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Vadim Svoboda",
+   "title": "Motifs EP",
+   "label": "Eklo",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Eklo",
+    "genre:house",
+    "2013"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----vadim-svoboda--a----motifs-ep-p-image-29118-grande.jpg",
+   "descriptionHtml": "<p>New member to the Eklo family, Vadim Svoboda is a new talented artist from Paris. He delivers 3 tracks full analog, no computer in the game. Three cuts which show his modern micro house/techno vibe, full of deep subs, tight beats and futuristic glitches, Every tracks were recorded Live, a raw feeling all over. NO MP3S, VINYL ONLY !!!</p>",
+   "tracks": [
+    {
+     "name": "A1 15",
+     "src": "eklo024a.mp3"
+    },
+    {
+     "name": "A2 Autiste Redding",
+     "src": "eklo024a1.mp3"
+    },
+    {
+     "name": "B1 Subhouse",
+     "src": "eklo024b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-vadim-svoboda-a-motifs-ep/"
+  },
+  {
+   "sku": "EKLO012",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Tolga Fidan",
+   "title": "Ladbroke Grove EP",
+   "label": "Eklo",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Eklo",
+    "genre:house",
+    "2009"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----tolga-fidan--a----ladbroke-grove-ep-p-image-29111-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Downer",
+     "src": "eklo012a.mp3"
+    },
+    {
+     "name": "B1 October",
+     "src": "eklo012b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-tolga-fidan-a-ladbroke-grove-ep/"
+  },
+  {
+   "sku": "EKLO013",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Dop",
+   "title": "Vsop (Bodycode & Kalabrese remixes)",
+   "label": "Eklo",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Eklo",
+    "genre:house",
+    "2010"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----dop--a----vsop---a-href----bodycode--a-----a-href----kalabrese--a--remixes--p-image-29110-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 VSOP (Bodycode Aka Portable Remix)",
+     "src": "eklo013a.mp3"
+    },
+    {
+     "name": "B1 Dein Verlangen (Kalabrese Remix)",
+     "src": "eklo013b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-dop-a-vsop-a-href-bodycode-a-a-href-kalabrese-a-remixes/"
+  },
+  {
+   "sku": "EKLO015",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "Yakine",
+   "title": "Captor Of Sin EP",
+   "label": "Eklo",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Eklo",
+    "genre:house",
+    "2009"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----yakine--a----captor-of-sin-ep-p-image-29114-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 Captor Of Sin",
+     "src": "eklo015a.mp3"
+    },
+    {
+     "name": "A1 Shirp",
+     "src": "eklo015a1.mp3"
+    },
+    {
+     "name": "B1 Temptation",
+     "src": "eklo015b.mp3"
+    },
+    {
+     "name": "B2 Aferone",
+     "src": "eklo015b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-yakine-a-captor-of-sin-ep/"
+  },
+  {
+   "sku": "EC33",
+   "qty": 2,
+   "cost": "4.99",
+   "price": "8.99",
+   "weight": 0.5,
+   "vendor": "EC33",
+   "title": "I Got That Feeling",
+   "label": "EC33",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:EC33",
+    "genre:house",
+    "Deep House",
+    "2011"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----ec33--a----i-got-that-feeling-p-image-29094-grande.jpg",
+   "descriptionHtml": "",
+   "tracks": [
+    {
+     "name": "A1 I Got That Feeling (Original Mix)",
+     "src": "ec33a.mp3"
+    },
+    {
+     "name": "B1 I Got That Feeling (Ec33 Mix)",
+     "src": "ec33b.mp3"
+    },
+    {
+     "name": "B2 I Got That Feeling (Instrumental Mix)",
+     "src": "ec33b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-ec33-a-i-got-that-feeling/"
+  },
+  {
+   "sku": "DJEBRW00A",
+   "qty": 2,
+   "cost": "6.49",
+   "price": "11.99",
+   "weight": 0.5,
+   "vendor": "Djebali",
+   "title": "5 Reworks Part 1 (Andres & Arapu remixes)",
+   "label": "Djebali",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Djebali",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----djebali--a----5-reworks-part-1---a-href----andres--a-----a-href----arapu--a--remixe-p-image-29050-grande.jpg",
+   "descriptionHtml": "<p>Here is the 1st Part of 2 Eps of remixes for Djebali's first Album « 5 »The Legendary Andres and the romanian Arapu</p>",
+   "tracks": [
+    {
+     "name": "A1 Djebali - Seven Blessings (Andres mix)",
+     "src": "djebrw00aa1.mp3"
+    },
+    {
+     "name": "B1 Djebali - Heartgroover - (Arapu mix)",
+     "src": "djebrw00ab1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-djebali-a-5-reworks-part-1-a-href-andres-a-a-href-arapu-a-remixes/"
+  },
+  {
+   "sku": "DJEBRW00B",
+   "qty": 2,
+   "cost": "6.49",
+   "price": "11.99",
+   "weight": 0.5,
+   "vendor": "Djebali",
+   "title": "5 Reworks Part 2 (Satoshi Tomiie & Terrence Terry remixes)",
+   "label": "Djebali",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Djebali",
+    "genre:house",
+    "2018"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----djebali--a----5-reworks-part-2---a-href----satoshi-tomiie--a-----a-href----terrence-p-image-29052-grande.jpg",
+   "descriptionHtml": "<p>Here is the 2nd Part of 2 Eps of remixes for Djebali's first Album « 5 »The man Satoshi Tomiie and the french fellaz Terence :Terry :</p>",
+   "tracks": [
+    {
+     "name": "A1 Djebali - The Other Night (Satoshi Tomiie mix)",
+     "src": "djebrw00ba1.mp3"
+    },
+    {
+     "name": "B1 Djebali - Gods Dreams (Terence :Terry: mix)",
+     "src": "djebrw00bb1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-djebali-a-5-reworks-part-2-a-href-satoshi-tomiie-a-a-href-terrence-terry-a-remixes/"
+  },
+  {
+   "sku": "DJEBRW05",
+   "qty": 2,
+   "cost": "5.49",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Djebali",
+   "title": "Rewords #5 (Cab drivers& Alci remixes)",
+   "label": "Djebali",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Djebali",
+    "genre:house",
+    "2016"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----djebali--a----rewords--5---a-href----cab-drivers--a-----a-href----alci--a--remixes--p-image-29053-grande.jpg",
+   "descriptionHtml": "<p>For the 5th ( djebali ) reworks, remixes from Cab Drivers on the A side, and Alci on the B side ! Nothing but grooves</p>",
+   "tracks": [
+    {
+     "name": "A1 Ideal Juice (Cab Drivers Mix)",
+     "src": "djebrw05a.mp3"
+    },
+    {
+     "name": "B1 Original Rude Boy (Alci Mix)",
+     "src": "djebrw05b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-djebali-a-rewords-5-a-href-cab-drivers-a-a-href-alci-a-remixes/"
+  },
+  {
+   "sku": "DJEBEX05",
+   "qty": 2,
+   "cost": "5.69",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Chris Carrier & Djebali",
+   "title": "Sweet Madness EP",
+   "label": "Djebali",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Djebali",
+    "genre:house",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----chris-carrier--a-----a-href----djebali--a----sweet-madness-ep-p-image-30066-grande.jpg",
+   "descriptionHtml": "<p>***Vinyl only*** Djebali &amp; Chris Carrier delivering the next ( djebali ) extra</p>",
+   "tracks": [
+    {
+     "name": "A1 This Sweet Madness",
+     "src": "djebex05a1.mp3"
+    },
+    {
+     "name": "B1 Floating Shizzle",
+     "src": "djebex05b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-chris-carrier-a-a-href-djebali-a-sweet-madness-ep/"
+  },
+  {
+   "sku": "DEFSHIT003",
+   "qty": 2,
+   "cost": "5.39",
+   "price": "9.99",
+   "weight": 0.5,
+   "vendor": "Nicolas Aftalion",
+   "title": "A Present Ov Life",
+   "label": "That's Some Serious Shit!",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:That's Some Serious Shit!",
+    "genre:house",
+    "Deep House",
+    "2015"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/a-href----nicolas-aftalion--a----a-present-ov-life-p-image-29041-grande.jpg",
+   "descriptionHtml": "<p>3 New stunning tracks of pure old school House music from our man Nicolas Aftalion. Destined for Dance floors everywhere on planet earth. This is what we like. This is House music !!!</p>",
+   "tracks": [
+    {
+     "name": "A1 A Present Ov Life",
+     "src": "defshit003a.mp3"
+    },
+    {
+     "name": "B1 Oxanna 12",
+     "src": "defshit003b.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/a-href-nicolas-aftalion-a-a-present-ov-life/"
+  },
+  {
+   "sku": "DA8813",
+   "qty": 2,
+   "cost": "6.39",
+   "price": "11.99",
+   "weight": 0.5,
+   "vendor": "Various Artists",
+   "title": "Drowned",
+   "label": "Dance Around 88",
+   "tags": [
+    "vinyl",
+    "source:syncrophone",
+    "label:Dance Around 88",
+    "genre:deephouse",
+    "Deep Techno",
+    "2017"
+   ],
+   "cover": "https://www.syncrophone.fr/upload/image/various-artist---drowned-p-image-29027-grande.jpg",
+   "descriptionHtml": "<p>Second V.A on the label, melting flavors from Blutch and Dj Psychiatre.</p>",
+   "tracks": [
+    {
+     "name": "A1 Me With Your Heart",
+     "src": "da8813a1.mp3"
+    },
+    {
+     "name": "B1 And So Much More...",
+     "src": "da8813b1.mp3"
+    }
+   ],
+   "page": "https://www.syncrophone.fr/various-artist-drowned/"
+  }
+ ]
+}

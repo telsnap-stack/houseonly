@@ -1,7 +1,7 @@
 // ── ADD STOCK: llegada de una factura a productos que ya estan en la tienda ──
 //
 //   POST ?action=stock-add   Bearer de admin
-//     { invoice: "SI-286408", source?: "rd", items: [{ sku, delta }], dry?: true }
+//     { invoice: "SI-286408", source?: "rd", items: [{ sku, delta, barcode? }], dry?: true }
 //
 // Para cada SKU: lo resuelve a su inventoryItem, lee la cantidad `available` en
 // la ubicacion de la tienda y la SUMA con inventoryAdjustQuantities. Nunca fija
@@ -30,8 +30,15 @@
 // llegada, no al dia siguiente. El dry-run lo avisa ("quitaria") y el registro
 // del libro guarda si se quito o por que no. Un fallo al quitar el tag NO deshace
 // la suma: el stock ya esta en Shopify y el registro queda "aplicado".
+//
+// BARCODE (2026-12-30): una linea puede traer `barcode`, el EAN que la factura
+// del distribuidor da para ese SKU (W&S lo trae; casi nadie mas). Se pone en la
+// variante SOLO si es un EAN-13/UPC-A valido, la variante no tiene ninguno y la
+// suma acaba de ir bien. Nunca pisa un barcode que ya este. Como el tag, un
+// fallo aqui no deshace la suma. Dry: "pondria" / "ya-tiene".
 
 import { shopifyAdminGraphQL, getShopifyAdminToken, type ShopifyAdminEnv } from './shopify-admin';
+import { eanDeDistribuidor } from './gtin.mjs';
 
 export interface StockAddEnv extends ShopifyAdminEnv {
   STOCK_LEDGER: KVNamespace;
@@ -50,6 +57,8 @@ interface Resultado {
   aplicadoEn?: string;
   forthcoming?: 'quitaria' | 'quitado' | 'error';   // solo si el producto lleva el tag
   forthcomingMotivo?: string;
+  barcode?: 'pondria' | 'puesto' | 'ya-tiene' | 'error';   // solo si la linea trae uno valido
+  barcodeMotivo?: string;
 }
 
 const FORTHCOMING_TAG = 'forthcoming';
@@ -93,6 +102,8 @@ async function ubicacionDeLaTienda(env: StockAddEnv): Promise<{ id: string; name
 }
 
 interface Variante {
+  variantId: string;
+  barcode: string;           // el que tiene ya en Shopify ('' = ninguno)
   inventoryItemId: string;
   productId: string;
   forthcoming: boolean;      // el producto lleva el tag `forthcoming`
@@ -106,7 +117,7 @@ async function resolverSku(env: StockAddEnv, sku: string, locationId: string): P
     query ($q: String!, $loc: ID!) {
       productVariants(first: 10, query: $q) {
         edges { node {
-          sku
+          id sku barcode
           product { id title tags }
           inventoryItem {
             id tracked
@@ -124,6 +135,8 @@ async function resolverSku(env: StockAddEnv, sku: string, locationId: string): P
   const nivel = v.inventoryItem?.inventoryLevel;
   const q = nivel?.quantities?.find((x: any) => x.name === 'available');
   return {
+    variantId: v.id || '',
+    barcode: String(v.barcode || '').trim(),
     inventoryItemId: v.inventoryItem?.id,
     productId: v.product?.id || '',
     forthcoming: (v.product?.tags || []).includes(FORTHCOMING_TAG),
@@ -131,6 +144,35 @@ async function resolverSku(env: StockAddEnv, sku: string, locationId: string): P
     disponible: nivel ? (typeof q?.quantity === 'number' ? q.quantity : null) : null,
     producto: v.product?.title || '',
   };
+}
+
+// Pone el barcode en UNA variante (solo ese campo). Nunca lanza.
+async function ponerBarcode(env: StockAddEnv, v: Variante, ean: string): Promise<{ ok: true } | { ok: false; motivo: string }> {
+  if (!v.productId || !v.variantId) return { ok: false, motivo: 'sin id de producto o variante' };
+  try {
+    const r = await shopifyAdminGraphQL(env, `
+      mutation ponerBarcode($p: ID!, $v: [ProductVariantsBulkInput!]!) {
+        productVariantsBulkUpdate(productId: $p, variants: $v) {
+          productVariants { id barcode }
+          userErrors { field message }
+        }
+      }`, { p: v.productId, v: [{ id: v.variantId, barcode: ean }] });
+    const errores = [...(r?.errors || []), ...(r?.data?.productVariantsBulkUpdate?.userErrors || [])];
+    if (errores.length) return { ok: false, motivo: errores.map((e: any) => e.message).join('; ') };
+    const puesto = r?.data?.productVariantsBulkUpdate?.productVariants?.find((x: any) => x.id === v.variantId);
+    if (puesto?.barcode !== ean) return { ok: false, motivo: 'Shopify no confirmó el barcode' };
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, motivo: `sin respuesta de Shopify (${e?.message || e})` };
+  }
+}
+
+// Que hacer con el barcode de una linea, antes de tocar nada.
+function planBarcode(ean: string, v: Variante): Pick<Resultado, 'barcode' | 'barcodeMotivo'> | null {
+  if (!ean) return null;
+  if (!v.barcode) return { barcode: 'pondria' };
+  if (v.barcode === ean) return null;
+  return { barcode: 'ya-tiene', barcodeMotivo: `tiene ${v.barcode}; la factura dice ${ean}` };
 }
 
 // Quita SOLO el tag `forthcoming`, con la misma mutacion que el cron de
@@ -167,6 +209,7 @@ export async function handleStockAdd(request: Request, env: StockAddEnv, bearerV
 
   // Mismo SKU dos veces en la peticion = se suma en una sola linea.
   const porSku = new Map<string, number>();
+  const eanDe = new Map<string, string>();   // sku -> EAN valido de la factura
   const invalidos: Resultado[] = [];
   for (const it of (Array.isArray(body?.items) ? body.items : [])) {
     const sku = String(it?.sku || '').trim();
@@ -176,6 +219,8 @@ export async function handleStockAdd(request: Request, env: StockAddEnv, bearerV
       continue;
     }
     porSku.set(sku, (porSku.get(sku) || 0) + delta);
+    const ean = eanDeDistribuidor(it?.barcode);
+    if (ean && !eanDe.has(sku)) eanDe.set(sku, ean);
   }
   if (!porSku.size && !invalidos.length) return json({ error: 'items requerido: [{sku, delta}]' }, 400);
 
@@ -186,6 +231,7 @@ export async function handleStockAdd(request: Request, env: StockAddEnv, bearerV
     write_inventory: scopes.includes('write_inventory'),
     read_inventory: scopes.includes('read_inventory'),
     read_locations: scopes.includes('read_locations'),
+    write_products: scopes.includes('write_products'),   // solo para el barcode
   };
   if (!dry && !permisos.write_inventory) {
     return json({ error: 'la app de Admin del worker no tiene el permiso write_inventory: no se ha tocado nada', permisos }, 403);
@@ -222,7 +268,8 @@ export async function handleStockAdd(request: Request, env: StockAddEnv, bearerV
 
     if (dry) {
       resultados.push({ sku, estado: 'sumaria', delta, antes: v.disponible, despues: v.disponible + delta, producto: v.producto,
-                        ...(v.forthcoming ? { forthcoming: 'quitaria' as const } : {}) });
+                        ...(v.forthcoming ? { forthcoming: 'quitaria' as const } : {}),
+                        ...(planBarcode(eanDe.get(sku) || '', v) || {}) });
       continue;
     }
 
@@ -286,6 +333,17 @@ export async function handleStockAdd(request: Request, env: StockAddEnv, bearerV
         : { estado: 'error', motivo: tag.motivo, productId: v.productId };
       await env.STOCK_LEDGER.put(clave, JSON.stringify(registro));
     }
+
+    const plan = planBarcode(eanDe.get(sku) || '', v);
+    if (plan?.barcode === 'pondria') {
+      const ean = eanDe.get(sku)!;
+      const hecho = permisos.write_products ? await ponerBarcode(env, v, ean)
+        : { ok: false as const, motivo: 'la app no tiene write_products' };
+      res.barcode = hecho.ok ? 'puesto' : 'error';
+      if (!hecho.ok) res.barcodeMotivo = hecho.motivo;
+      registro.barcode = hecho.ok ? { estado: 'puesto', ean, at: new Date().toISOString() } : { estado: 'error', ean, motivo: hecho.motivo };
+      await env.STOCK_LEDGER.put(clave, JSON.stringify(registro));
+    } else if (plan) Object.assign(res, plan);
     resultados.push(res);
   }
 

@@ -49,7 +49,7 @@ solo timeout. Se resolvió sola en unas horas.
 ## Conceptos clave del Worker
 
 - **Tags de origen (`source:*`)** marcan de qué importador viene cada producto:
-  `source:dbh` (DBH), `source:tv` (Triple Vision), `source:subwax` (Subwax), `source:phantom` (Phantom), `source:inchbyinch` (Inch By Inch), etc. Reemplazan a los tags
+  `source:dbh` (DBH), `source:tv` (Triple Vision), `source:subwax` (Subwax), `source:phantom` (Phantom), `source:inchbyinch` (Inch By Inch), `source:syncrophone` (Syncrophone), etc. Reemplazan a los tags
   legacy sin prefijo.
 - **Sync Discogs (Fase 3.5)**: al crear un producto en Shopify, el webhook
   `webhook-shopify-product` corre el matcher de Discogs. Matches altos/por
@@ -70,7 +70,7 @@ solo timeout. Se resolvió sola en unas horas.
 | `generos-extra` · `generos-extra-rebuild` | GET/POST | Píldoras extra del desplegable de la rejilla: tags `genre:<x>` fuera de `genres.mjs` con 10+ discos activos, recalculados a diario (cron 0 6) en `meta:generos_extra`. GET público (1 h de caché); rebuild con Bearer. Ver `src/lib/generos-extra.ts`. |
 | `subwax-stock` · `subwax-refresh` · `subwax-order` | GET/POST/POST | Subwax Player (`/subwax/`): stocklist de la Google Sheet de Subwax (xlsx, `first_seen`, agotados), SoundCloud por oembed (30 por pasada), cruce con SKU de Shopify, libro de Order/Pre-order Forms; un Pre-order Form deja sus catnos como elegidos en la bandeja. `subwax-stock` trae en `solo_correo` los elegidos de la bandeja que la hoja no lista (2026-12-04). Refresco diario en `DAILY_CRON`. Ver `src/lib/subwax.ts` y `docs/sessions/2026-11-05-subwax-player.md`. |
 | `eu-prices-sync` · `webhook-shopify-product-update` | POST | Precio fijo del mercado UE (base × 1,21 al ,99 más cercano, `precioUE`). Lo ponen `products/create`, `products/update` (solo toca este precio) y la pasada diaria (tope 500). `eu-prices-sync`: Bearer, dry sin `&apply=1`. Staging nunca escribe (`EU_PRICES_DRY`). Ver `src/lib/eu-prices.ts`. |
-| `precios-divisa-sync` | POST | Precios fijos en USD y GBP al ,99 más cercano (base × cambio de Shopify, leído de la tarjeta regalo). Los ponen la pasada diaria y los webhooks de alta/cambio de precio; sin las listas "USD (,99)" y "GBP (,99)" en Shopify no hace nada. Bearer, calcula sin `&apply=1`; staging nunca escribe. Si la pasada falla o lleva 48 h sin correr, correo desde alerts@ (`precios-divisa-aviso.ts`, cron :41). No cambiar el nombre de las listas. Ver `src/lib/precios-divisa.ts` y `docs/sessions/2026-12-16-shopify-markets.md`. |
+| `precios-divisa-sync` | POST | Precios fijos en USD y GBP al ,99 más cercano (base × cambio de Shopify, leído de la tarjeta regalo). Los ponen la pasada diaria (cron propio, 06:30 UTC; si falta cupo de Shopify espera y reintenta, `shopify-cupo.ts`) y los webhooks de alta/cambio de precio; sin las listas "USD (,99)" y "GBP (,99)" en Shopify no hace nada. Bearer, calcula sin `&apply=1`; staging nunca escribe. Si la pasada falla o lleva 48 h sin correr, correo desde alerts@ (`precios-divisa-aviso.ts`, cron :41). No cambiar el nombre de las listas. Ver `src/lib/precios-divisa.ts` y `docs/sessions/2026-12-16-shopify-markets.md`. |
 | `ebay-mode` · `ebay-items` · `ebay-exclude` · `ebay-include` · `ebay-backfill` · `ebay-run` · `ebay-notify` | — | eBay, tercer canal: entrada automatica por `products/create`, interruptores propios, independientes de Discogs. Ver `docs/ebay.md`. |
 
 ## Scripts de operación (`houseonly-worker/houseonly-worker/scripts/`)
@@ -83,6 +83,7 @@ ejecutar **dry-run por defecto**, flag explícito para aplicar.
 | `backfill-tv-auto.mjs` | Reenvía productos `source:tv` al webhook para meterlos en la cola de revisión Discogs. Reintenta en varias pasadas hasta que todos los SKU estén en cola. | `--send` |
 | `backfill-dj-auto.mjs` | Ídem para `source:dj` (pedido Deep Jungle 2026-07). Ejecutar tras desplegar el worker con `source:dj` en `ACCEPTED_SOURCE_TAGS`. | `--send` |
 | `inchbyinch-factura.mjs` | Completa una factura de Inch By Inch ya creada en Shopify: audio a R2 (`mirror-audio`), ficha con reproductor, libro de stock, llegada de lo ya en tienda y, con `--discogs`, cola de Discogs. Datos en `scripts/data/`. | `--apply` |
+| `syncrophone-factura.mjs` | Carga una factura de Syncrophone desde un JSON sacado de su web con la sesión de Eduardo (`scripts/data/syncrophone-*.json`): crea los borradores que falten (`productSet`), audio a R2 (`mirror-audio`), ficha con reproductor, libro de stock, llegada de lo ya en tienda y, con `--discogs`, cola de Discogs. | `--apply` |
 | `backfill-dbh-tag.mjs` | Renombra el tag legacy `dbh` → `source:dbh`. | `--commit` |
 | `migrate-*.mjs`, `register-products-create-webhook.mjs`, `diagnose-webhooks.mjs`, `test-product-webhook-signed.mjs` | Migración/registro/diagnóstico de webhooks. | ver cabecera |
 
@@ -115,4 +116,4 @@ páginas Y APIs). Receta que funciona (detalle: sesión 2026-07-23):
 
 ## Bitácora (jornadas)
 
-Ver `docs/sessions/`. Última: `docs/sessions/2026-12-16-shopify-markets.md`.
+Ver `docs/sessions/`. Última: `docs/sessions/2026-12-18-discogs-relist.md`.

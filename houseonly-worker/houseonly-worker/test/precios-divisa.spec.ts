@@ -1,7 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { env } from "cloudflare:test";
 import * as shopifyAdmin from "../src/lib/shopify-admin";
-import { precioDivisa, eligeCambio, syncPreciosDivisa, fijaDivisasDeProducto, CAMBIO_KEY } from "../src/lib/precios-divisa";
+import { precioDivisa, eligeCambio, syncPreciosDivisa, DIVISA_CRON, fijaDivisasDeProducto, CAMBIO_KEY } from "../src/lib/precios-divisa";
+import { conReintentos, esperaDeShopify, INTENTOS } from "../src/lib/shopify-cupo";
+import wrangler from "../wrangler.jsonc?raw";
 
 vi.mock("../src/lib/shopify-admin", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("../src/lib/shopify-admin")>();
@@ -104,4 +106,63 @@ describe("fijaDivisasDeProducto (webhooks)", () => {
 		vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mockRejectedValue(new Error("caido"));
 		expect(await fijaDivisasDeProducto(kv(), "7")).toBe(0);
 	});
+});
+
+describe("Shopify sin cupo (Throttled)", () => {
+	// Faltan 800 puntos a 100 por segundo: 8 s, mas medio de margen.
+	const throttled = { errors: [{ message: "Throttled", extensions: { code: "THROTTLED" } }],
+		extensions: { cost: { requestedQueryCost: 1000, throttleStatus: { maximumAvailable: 2000, currentlyAvailable: 200, restoreRate: 100 } } } };
+	/** La tienda de siempre, pero la lista `id` rechaza sus `veces` primeras escrituras. */
+	function sinCupo(id: string, veces: number, variantes?: any[]) {
+		const escrito = tienda({ variantes });
+		const mock = vi.mocked(shopifyAdmin.shopifyAdminGraphQL);
+		const normal = mock.getMockImplementation()!;
+		let quedan = veces;
+		mock.mockImplementation(async (e: any, q: string, v: any) =>
+			q.includes("divisaAdd") && v.priceListId === id && quedan-- > 0 ? throttled : normal(e, q, v));
+		const esperas: number[] = [];
+		return { escrito, esperas, consulta: conReintentos(async ms => { esperas.push(ms); }) };
+	}
+	it("espera lo que dice Shopify, reintenta el lote y no falta ningun precio", async () => {
+		const { escrito, esperas, consulta } = sinCupo("L-GBP", 2);
+		const r = await syncPreciosDivisa(kv(), { apply: true }, consulta);
+		expect(r.ok).toBe(true);
+		expect(esperas).toEqual([8500, 8500]);
+		expect(escrito.filter(x => x.startsWith("L-GBP"))).toHaveLength(3);
+	});
+	it("agotados los intentos, apunta el error y sigue con el lote siguiente", async () => {
+		const { escrito, esperas, consulta } = sinCupo("L-USD", INTENTOS, Array.from({ length: 260 }, (_, i) => V(i + 1, "13.99")));
+		const r = await syncPreciosDivisa(kv(), { apply: true }, consulta);
+		expect(esperas).toHaveLength(INTENTOS - 1);
+		expect(r.errores).toEqual(["USD: Throttled"]);
+		expect(r.listas.USD).toMatchObject({ pendientes: 260, escritos: 10 });
+		expect(r.listas.GBP).toMatchObject({ pendientes: 260, escritos: 260 });
+		expect(escrito).toHaveLength(270);
+	});
+	it("la espera total de la pasada tiene tope", async () => {
+		vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mockResolvedValue({ ...throttled, extensions: undefined });
+		let total = 0;
+		const consulta = conReintentos(async ms => { total += ms; });
+		for (let i = 0; i < 100; i++) await consulta({} as any, "q");
+		expect(total).toBeLessThanOrEqual(5 * 60_000);
+	});
+	it("429 con Retry-After; sin dato, 1 s doblando; nunca mas de 30 s", async () => {
+		expect(esperaDeShopify(null, "2", 1)).toBe(2500);
+		expect([1, 2, 3].map(n => esperaDeShopify({}, null, n))).toEqual([1000, 2000, 4000]);
+		expect(esperaDeShopify(null, "600", 1)).toBe(30_000);
+		vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mockReset()
+			.mockRejectedValueOnce(Object.assign(new Error("429"), { status: 429, retryAfter: "2" })).mockResolvedValueOnce({ data: 1 });
+		const esperas: number[] = [];
+		expect(await conReintentos(async ms => { esperas.push(ms); })({} as any, "q")).toEqual({ data: 1 });
+		expect(esperas).toEqual([2500]);
+	});
+	it("otro error no se reintenta", async () => {
+		const mock = vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mockReset().mockRejectedValue(new Error("caido"));
+		await expect(conReintentos()({} as any, "q")).rejects.toThrow("caido");
+		expect(mock).toHaveBeenCalledTimes(1);
+	});
+});
+
+it("el cron de la pasada esta en wrangler.jsonc, en produccion y en staging", () => {
+	expect(wrangler.split(`"${DIVISA_CRON}"`)).toHaveLength(3);
 });

@@ -961,7 +961,7 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { pideRebuild } from './lib/pages-rebuild';
-import { handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
+import { DIVISA_CRON, handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
 import { avisaPreciosDivisa } from './lib/precios-divisa-aviso';
 import { creaCarrito } from './lib/carrito.mjs';
 import { marcaSlugsRepetidos } from './lib/slug-repetidos';
@@ -1166,6 +1166,8 @@ const MIRROR_ALLOWED_HOSTS = new Set([
   'mcusercontent.com',   // Rubadub — Mailchimp sirve la funda bajo images/ o _compresseds/
   'triple-vision-assets.ams3.cdn.digitaloceanspaces.com',  // Triple Vision — su bucket
   'couch.inchbyinch.eu',  // Inch By Inch — portada y snippets mp3 de cada ficha (adjuntos publicos de su catalogo)
+  'play.syncrophone.fr',  // Syncrophone — snippets mp3 por pista de cada ficha (play.syncrophone.fr/syncro/<catno><cara>.mp3)
+  'www.syncrophone.fr',   // Syncrophone — portadas (/upload/image/…-grande.jpg), publicas sin sesion
   // gallery.mailchimp.com queda FUERA a proposito: ahi vive el logo de
   // cabecera de Rubadub, nunca una portada.
   // Add other distributor hosts here when needed:
@@ -3383,10 +3385,6 @@ export default {
       // enlazan a la ficha definitiva de cada disco.
       const slugs = marcaSlugsRepetidos(env);
       const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
-      // Precios fijos en USD y GBP con el cambio de hoy (lib/precios-divisa.ts).
-      // Despues de los de la UE, para no competir por el cupo de Shopify. El
-      // error queda en meta:precios_divisa_last_run.
-      ctx.waitUntil(precios.then(() => runPreciosDivisa(env, { apply: true })).catch(() => null));
       // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
       ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       ctx.waitUntil(
@@ -3416,6 +3414,15 @@ export default {
             JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),
       );
+      return;
+    }
+
+    // ── PRECIOS EN USD Y GBP (src/lib/precios-divisa.ts) ────
+    // Media hora despues de la tanda diaria: gastan el mismo cupo de Shopify y
+    // un cron dura como mucho 15 minutos, asi que no se pisan (el 2026-12-17 un
+    // lote se quedo sin escribir). El error queda en meta:precios_divisa_last_run.
+    if (event.cron === DIVISA_CRON) {
+      ctx.waitUntil(runPreciosDivisa(env, { apply: true }).catch(() => null));
       return;
     }
 

@@ -143,7 +143,8 @@ export async function shopifyAdminGraphQL(
 
   if (!r.ok) {
     const text = await r.text();
-    throw new Error(`Shopify Admin API ${r.status}: ${text}`);
+    throw Object.assign(new Error(`Shopify Admin API ${r.status}: ${text}`),
+      { status: r.status, retryAfter: r.headers.get('Retry-After') });
   }
 
   const json: any = await r.json();

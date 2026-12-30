@@ -800,8 +800,9 @@ describe("relink cron keeps sku: mappings current for hand-made listings", () =>
 		expect(JSON.parse(await E.SYNC_STATE.get("meta:relink_cron_cursor"))).toEqual({ status: "For Sale", page: 1 });
 	});
 
-	it("never overwrites a SKU linked to another listing; a failed page is retried", async () => {
+	it("never overwrites a SKU linked to another live listing; a failed page is retried", async () => {
 		await E.SYNC_STATE.put("sku:HAND01", JSON.stringify({ listing_id: 1, status: "For Sale" }));
+		vi.mocked(discogs.getListing).mockResolvedValueOnce({ id: 1, status: "For Sale" } as any);
 		vi.mocked(discogs.getInventory).mockResolvedValueOnce(inv(1, [
 			{ id: 777, status: "For Sale", release: { catalog_number: "HAND01", description: "x" } },
 		]) as any);

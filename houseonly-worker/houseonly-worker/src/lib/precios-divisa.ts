@@ -13,7 +13,10 @@
 // en US y GB dividido por el base es el cambio exacto que aplica, con su
 // comision dentro. La tarjeta no puede tener precio fijo en estas listas.
 //
-// Un precio fijo no sigue al cambio: lo recalcula la pasada diaria (DAILY_CRON).
+// Un precio fijo no sigue al cambio: lo recalcula la pasada diaria. Va en su
+// propio cron (DIVISA_CRON, 06:30 UTC) y no con las tareas de las 06:00, que
+// gastan el mismo cupo de Shopify. Si aun asi falta cupo, espera y reintenta
+// (lib/shopify-cupo.ts); los webhooks no esperan.
 // Para que los precios no bailen entre 14,99 y 15,99 por unas decimas, el cambio
 // aplicado (KV) solo se renueva si se ha movido un 1 % o mas. Si el nuevo se
 // aparta mas de un 15 %, no se escribe nada: antes hay que mirarlo.
@@ -28,7 +31,11 @@
 // En staging no escribe nunca (`EU_PRICES_DRY`, comparte tienda con prod).
 
 import { shopifyAdminGraphQL } from './shopify-admin';
+import { conReintentos, type Consulta } from './shopify-cupo';
 import type { EuPricesEnv } from './eu-prices';
+
+/** Identica a la de wrangler.jsonc: se compara tal cual con event.cron. */
+export const DIVISA_CRON = '30 6 * * *';
 
 /** Moneda → nombre de su lista en Shopify y pais con el que se lee el cambio. */
 export const LISTAS = {
@@ -65,15 +72,15 @@ export function eligeCambio(aplicado: number | undefined, hoy: number): { cambio
   return { cambio: salto >= MOVER ? hoy : aplicado };
 }
 
-async function leer(env: EuPricesEnv, query: string, vars: Record<string, unknown> = {}): Promise<any> {
-  const r = await shopifyAdminGraphQL(env, query, vars);
+async function leer(env: EuPricesEnv, query: string, vars: Record<string, unknown> = {}, consulta: Consulta = shopifyAdminGraphQL): Promise<any> {
+  const r = await consulta(env, query, vars);
   if (r.errors?.length) throw new Error(`Admin API: ${r.errors[0].message}`);
   return r.data;
 }
 
 /** Las listas que ya existen en Shopify, por moneda. */
-async function listas(env: EuPricesEnv): Promise<{ divisa: Divisa; id: string }[]> {
-  const nodos = (await leer(env, `query listasDivisa { priceLists(first: 50) { nodes { id name currency } } }`)).priceLists.nodes;
+async function listas(env: EuPricesEnv, consulta?: Consulta): Promise<{ divisa: Divisa; id: string }[]> {
+  const nodos = (await leer(env, `query listasDivisa { priceLists(first: 50) { nodes { id name currency } } }`, {}, consulta)).priceLists.nodes;
   return (Object.keys(LISTAS) as Divisa[]).flatMap(divisa => {
     const l = nodos.find((n: any) => n.name === LISTAS[divisa].nombre && n.currency === divisa);
     return l ? [{ divisa, id: l.id as string }] : [];
@@ -81,11 +88,11 @@ async function listas(env: EuPricesEnv): Promise<{ divisa: Divisa; id: string }[
 }
 
 /** Cambio de hoy segun Shopify, con su comision: precio de la tarjeta / base. */
-async function cambioDeHoy(env: EuPricesEnv): Promise<Cambios> {
+async function cambioDeHoy(env: EuPricesEnv, consulta: Consulta): Promise<Cambios> {
   const campos = (Object.keys(LISTAS) as Divisa[])
     .map(d => `${d}: contextualPricing(context: { country: ${LISTAS[d].pais} }) { price { amount currencyCode } }`).join(' ');
   const p = (await leer(env, `query cambioDivisa($h: String!) { productByIdentifier(identifier: { handle: $h }) { variants(first: 20) { nodes { price ${campos} } } } }`,
-    { h: TARJETA })).productByIdentifier;
+    { h: TARJETA }, consulta)).productByIdentifier;
   // La de mas importe: es la que da mas decimales.
   const v = [...(p?.variants?.nodes || [])].sort((a, b) => Number(b.price) - Number(a.price))[0];
   const out: Cambios = {};
@@ -99,12 +106,12 @@ async function cambioDeHoy(env: EuPricesEnv): Promise<Cambios> {
 
 interface Precio { variantId: string; despues: string }
 
-async function escribe(env: EuPricesEnv, listaId: string, divisa: Divisa, precios: Precio[]): Promise<{ escritos: number; errores: string[] }> {
+async function escribe(env: EuPricesEnv, listaId: string, divisa: Divisa, precios: Precio[], consulta: Consulta = shopifyAdminGraphQL): Promise<{ escritos: number; errores: string[] }> {
   const errores: string[] = [];
   let escritos = 0;
   for (let i = 0; i < precios.length; i += LOTE) {
     const lote = precios.slice(i, i + LOTE);
-    const r = await shopifyAdminGraphQL(env, `
+    const r = await consulta(env, `
       mutation divisaAdd($priceListId: ID!, $prices: [PriceListPriceInput!]!) {
         priceListFixedPricesAdd(priceListId: $priceListId, prices: $prices) { prices { variant { id } } userErrors { field message } }
       }`, {
@@ -133,13 +140,13 @@ export interface ResumenDivisa {
  * Pasada por todo el catalogo. Sin `apply` solo calcula, tambien si las listas
  * aun no existen: sirve para ver los precios antes de crear nada.
  */
-export async function syncPreciosDivisa(env: EuPricesEnv, opts: { apply: boolean }): Promise<ResumenDivisa> {
+export async function syncPreciosDivisa(env: EuPricesEnv, opts: { apply: boolean }, consulta: Consulta = conReintentos()): Promise<ResumenDivisa> {
   const apply = opts.apply && env.EU_PRICES_DRY !== '1';
   const out: ResumenDivisa = { ok: true, apply, variantes: 0, listas: {}, errores: [] };
-  const ids = new Map((await listas(env)).map(l => [l.divisa, l.id]));
+  const ids = new Map((await listas(env, consulta)).map(l => [l.divisa, l.id]));
   if (apply && !ids.size) return out;
 
-  const hoy = await cambioDeHoy(env);
+  const hoy = await cambioDeHoy(env, consulta);
   const aplicados = (await env.SYNC_STATE.get<Cambios>(CAMBIO_KEY, 'json')) || {};
 
   const variantes: any[] = [];
@@ -150,7 +157,7 @@ export async function syncPreciosDivisa(env: EuPricesEnv, opts: { apply: boolean
         productVariants(first: 200, after: $cursor) {
           pageInfo { hasNextPage endCursor } nodes { id sku price product { isGiftCard } }
         }
-      }`, { cursor })).productVariants;
+      }`, { cursor }, consulta)).productVariants;
     variantes.push(...conn.nodes.filter((v: any) => !v.product?.isGiftCard));
     cursor = conn.pageInfo.hasNextPage ? conn.pageInfo.endCursor : null;
   } while (cursor);
@@ -174,7 +181,7 @@ export async function syncPreciosDivisa(env: EuPricesEnv, opts: { apply: boolean
           priceList(id: $id) { prices(first: 250, after: $cursor, originType: FIXED) {
             pageInfo { hasNextPage endCursor } nodes { price { amount } variant { id } }
           } }
-        }`, { id, cursor })).priceList;
+        }`, { id, cursor }, consulta)).priceList;
       for (const p of lista.prices.nodes) if (p.variant?.id) fijos.set(p.variant.id, p.price.amount);
       cursor = lista.prices.pageInfo.hasNextPage ? lista.prices.pageInfo.endCursor : null;
     } while (cursor);
@@ -194,7 +201,7 @@ export async function syncPreciosDivisa(env: EuPricesEnv, opts: { apply: boolean
       aplicados[divisa] = cambio;
       await env.SYNC_STATE.put(CAMBIO_KEY, JSON.stringify(aplicados));
     }
-    const { escritos, errores } = await escribe(env, id!, divisa, cambios);
+    const { escritos, errores } = await escribe(env, id!, divisa, cambios, consulta);
     r.escritos = escritos;
     out.errores.push(...errores.map(e => `${divisa}: ${e}`));
   }

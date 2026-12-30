@@ -7,6 +7,7 @@
  * regex, asi que corre igual en el edge.
  */
 import { claveCatno as rdKey } from './preorder-rechazos.mjs';
+import { eanDeDistribuidor } from './gtin.mjs';
 
 export function decodeHtmlEntities(s) {
   if (!s) return '';
@@ -369,6 +370,9 @@ export function parseDistributorEmail(raw, { fx = RD_GBP_EUR, emailDate = new Da
 
     rows.push({
       catno: b.fields.catalog || b.fields.cat,
+      // `Barcode:` del bloque de ESTE disco (Rubadub lo trae a veces). Validado:
+      // '' si falta o no pasa el checksum.
+      barcode: eanDeDistribuidor(b.fields.barcode),
       artist,
       title: b.fields.title || '',
       label: b.fields.label || '',

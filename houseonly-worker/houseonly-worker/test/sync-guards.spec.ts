@@ -289,7 +289,8 @@ describe("sync-relink", () => {
 		expect(r.for_sale_without_stock).toEqual([expect.objectContaining({ listing_id: LISTING_ID, sku: "BOND12081C", stock: 0 })]);
 	});
 
-	it("never re-points a SKU that belongs to another listing", async () => {
+	it("never re-points a SKU that belongs to another live listing", async () => {
+		vi.mocked(discogs.getListing).mockResolvedValue({ id: 999, status: "For Sale" } as any);
 		await env.SYNC_STATE.put("sku:DAT114", JSON.stringify({ listing_id: 999, status: "For Sale" }));
 		inv([{ id: 2, status: "For Sale", release: { catalog_number: "DAT 114", description: "x" } }]);
 		vi.mocked(shopifyAdmin.searchVariantsBySkus).mockResolvedValue([
@@ -298,6 +299,50 @@ describe("sync-relink", () => {
 		const r = await run("&commit=1");
 		expect(r.counts.conflict).toBe(1);
 		expect(JSON.parse((await env.SYNC_STATE.get("sku:DAT114"))!).listing_id).toBe(999);
+	});
+
+	// 2026-12-18: 41 SKUs pointed at copies sold or deleted before a manual
+	// re-upload, so a web sale could not delist the live listing.
+	describe("a SKU linked to a gone listing moves to the live one", () => {
+		const setup = async () => {
+			await env.SYNC_STATE.put("sku:HOUSEWAX040", JSON.stringify({ listing_id: 4436849466, status: "For Sale" }));
+			inv([{ id: 4524175941, status: "For Sale", external_id: "HOUSEWAX040", release: { catalog_number: "HOUSEWAX40", description: "Change Of Scenery EP" } }]);
+			vi.mocked(shopifyAdmin.searchVariantsBySkus).mockResolvedValue([
+				{ id: "v5", sku: "HOUSEWAX040", inventoryQuantity: 4, title: "H", status: "ACTIVE" },
+			]);
+		};
+
+		it("re-points when the linked listing was deleted (404)", async () => {
+			await setup();
+			vi.mocked(discogs.getListing).mockRejectedValue(new Error('Discogs getListing failed: 404 {"message":"Item not found."}'));
+			const r = await run("&commit=1");
+			expect(r.counts).toMatchObject({ fix: 1, conflict: 0 });
+			expect(r.listings[0].hints[0]).toMatchObject({ replaces: 4436849466, was: "deleted" });
+			expect(JSON.parse((await env.SYNC_STATE.get("sku:HOUSEWAX040"))!).listing_id).toBe(4524175941);
+			expect(JSON.parse((await env.SYNC_STATE.get("listing:4524175941"))!).sku).toBe("HOUSEWAX040");
+		});
+
+		it("re-points when the linked listing is Sold, and only with commit=1", async () => {
+			await setup();
+			vi.mocked(discogs.getListing).mockResolvedValue({ id: 4436849466, status: "Sold" } as any);
+			const dry = await run();
+			expect(dry.listings[0].hints[0]).toMatchObject({ replaces: 4436849466, was: "sold" });
+			expect(JSON.parse((await env.SYNC_STATE.get("sku:HOUSEWAX040"))!).listing_id).toBe(4436849466);
+			await run("&commit=1");
+			expect(JSON.parse((await env.SYNC_STATE.get("sku:HOUSEWAX040"))!).listing_id).toBe(4524175941);
+		});
+
+		it("keeps the old link on a 429 or when the new listing is a Draft", async () => {
+			await setup();
+			vi.mocked(discogs.getListing).mockRejectedValue(new Error("Discogs getListing failed: 429 slow down"));
+			expect((await run("&commit=1")).counts.conflict).toBe(1);
+			expect(JSON.parse((await env.SYNC_STATE.get("sku:HOUSEWAX040"))!).listing_id).toBe(4436849466);
+
+			vi.mocked(discogs.getListing).mockResolvedValue({ id: 4436849466, status: "Sold" } as any);
+			inv([{ id: 4524175941, status: "Draft", external_id: "HOUSEWAX040", release: { catalog_number: "HOUSEWAX40", description: "x" } }]);
+			expect((await run("&commit=1")).counts.conflict).toBe(1);
+			expect(JSON.parse((await env.SYNC_STATE.get("sku:HOUSEWAX040"))!).listing_id).toBe(4436849466);
+		});
 	});
 
 	it("reports ambiguity instead of picking", async () => {
