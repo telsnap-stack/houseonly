@@ -7,6 +7,7 @@ import { csvHeader, labelFromTags, entityCsvColumns } from "../houseonly-worker/
 import { normalizeLigatures, suspectLigatureDamage } from "../houseonly-worker/houseonly-worker/src/lib/ligatures.ts";
 import { htmlToText, descripcionDeProducto } from "../houseonly-worker/houseonly-worker/src/lib/html-text.mjs";
 import { gramosDesdeFormato } from "../houseonly-worker/houseonly-worker/src/lib/vinyl-weight.mjs";
+import { eanDeDistribuidor } from "../houseonly-worker/houseonly-worker/src/lib/gtin.mjs";
 import { trackNameFromFilename } from "../houseonly-worker/houseonly-worker/src/lib/track-names.mjs";
 // Las mismas reglas que el worker para elegir que se sube de un promopack (descarga manual).
 import { eligeFicheros, PARTE_MAX_BYTES, base as baseFichero } from "../houseonly-worker/houseonly-worker/src/lib/listen-ficheros.mjs";
@@ -3559,6 +3560,10 @@ async function extractSalesPaperText(pdfBlob) {
       return m ? m[1].trim() : '';
     };
     const label    = extractField('Label');
+    // EAN del SALESPAPER: solo lo usa el ZipImporter de W&S, que abre el ZIP de
+    // W&S de ese mismo ArtNo. Rubadub y el Pre-order no: alli el ZIP puede ser
+    // de otro distribuidor (otra edicion, otro codigo).
+    const ean      = eanDeDistribuidor(extractField('EAN'));
     const genreRaw = extractField('(?:Genre|Style)');
     // Preserve the real W&S genre(s). W&S writes multi-genre as "House /
     // Techno" — we keep BOTH so the record shows under each genre filter and
@@ -3589,8 +3594,8 @@ async function extractSalesPaperText(pdfBlob) {
       desc = desc.replace(/\b\d+\s+of\s+\d+\s+WAS[\s\S]*/i, '').trim();
       desc = desc.replace(/\s{3,}/g, '\n\n').trim();
     }
-    return { desc, label, genre };
-  } catch { return { desc: '', label: '', genre: '' }; }
+    return { desc, label, genre, ean };
+  } catch { return { desc: '', label: '', genre: '', ean: '' }; }
 }
 
 function ZipImporter() {
@@ -3764,7 +3769,7 @@ function ZipImporter() {
         const row     = rowMap[catno];
         const safeKey = catno.replace(/[^A-Za-z0-9_-]+/g, '-').replace(/-+/g,'-').replace(/^-|-$/g,'');
         setProgress({ done:i, total, current:`${catno} — extracting…` });
-        let coverUrl='', tracks=[], desc='', pdfLabel='', pdfGenre='', itemError='';
+        let coverUrl='', tracks=[], desc='', pdfLabel='', pdfGenre='', pdfEan='', itemError='';
         try {
           const zip   = await JSZip.loadAsync(zipFile);
           const files = Object.values(zip.files).filter(f => !f.dir);
@@ -3789,7 +3794,7 @@ function ZipImporter() {
             setProgress({ done:i, total, current:`${catno} — reading press text…` });
             const blob = await pdfFile.async('blob');
             const extracted = await extractSalesPaperText(blob);
-            desc=extracted.desc; pdfLabel=extracted.label; pdfGenre=extracted.genre;
+            desc=extracted.desc; pdfLabel=extracted.label; pdfGenre=extracted.genre; pdfEan=extracted.ean;
           }
           for (const af of audioFiles) {
             const filename = af.name.split('/').pop();
@@ -3851,7 +3856,10 @@ function ZipImporter() {
         } catch (e) { itemError = e.message; }
         const title  = String(row.Title  || '');
         const artist = String(row.Artist || '');
-        const ean    = row.EAN ? String(Math.round(Number(row.EAN))) : '';
+        // El EAN de la linea de factura de W&S para este ArtNo; si viene vacio, el
+        // de su SALESPAPER. Como texto y con checksum: Math.round(Number()) daba
+        // "NaN" con espacios y se comia el 0 de delante de los UPC.
+        const ean    = eanDeDistribuidor(row.EAN) || pdfEan;
         const label  = pdfLabel || String(row.Label || row.label || '');
         const genre  = pdfGenre || 'Deep House';
         const year   = row.Releasedate ? new Date(row.Releasedate).getFullYear() : '';
@@ -3865,7 +3873,7 @@ function ZipImporter() {
         const audioHtml = tracks.length ? `<script type="application/json" id="tracks">${JSON.stringify(tracks)}</script>` : '';
         processed.push({
           _catno: catno, _title: title, _artist: artist, _coverUrl: coverUrl, _tracks: tracks, _error: itemError,
-          _alreadyLive: estaEnTienda(vivos, catno),
+          _alreadyLive: estaEnTienda(vivos, catno), _ean: ean,   // Add stock lo pone si el disco en tienda no tiene
           'Handle': handle, 'Title': title || catno, 'Body (HTML)': `${descHtml}${audioHtml}`, 'Vendor': artist,
           'Product Category': 'Media > Music & Sound Recordings > Vinyl', 'Type': '',
           'Tags': ['vinyl', 'source:ws', label ? tagSello(label) : '', ...tagsDeGenero(genre, { sku: catno, title }).tags, String(year)].filter(Boolean).join(', '),
@@ -3889,7 +3897,7 @@ function ZipImporter() {
       for (const r of sinZip.filter(r => estaEnTienda(vivos, String(r.ArtNo)))) {
         processed.push({
           _catno: String(r.ArtNo).toUpperCase().trim(), _title: String(r.Title || ''), _artist: String(r.Artist || ''),
-          _coverUrl: '', _tracks: [], _error: '', _alreadyLive: true,
+          _coverUrl: '', _tracks: [], _error: '', _alreadyLive: true, _ean: eanDeDistribuidor(r.EAN),
           'Body (HTML)': '', 'Variant Inventory Qty': String(r.Qty || '1'),
         });
       }
@@ -7399,7 +7407,9 @@ function RushHourImporter() {
           'Variant Taxable': 'TRUE',
           'Unit Price Total Measure':'','Unit Price Total Measure Unit':'',
           'Unit Price Base Measure':'','Unit Price Base Measure Unit':'',
-          'Variant Barcode': meta.barcode || meta.sku || '',
+          // Solo un EAN/UPC valido. `meta.sku` es el ID interno de la tienda de Rush
+          // Hour (p. ej. 144160): como barcode llegaba a Google y eBay como GTIN.
+          'Variant Barcode': eanDeDistribuidor(meta.barcode),
           'Image Src': coverUrl,
           'Image Position': coverUrl ? '1' : '',
           'Image Alt Text': coverUrl ? `${title} - ${artist}` : '',
@@ -12082,7 +12092,9 @@ function PreorderImporter() {
           'Variant Taxable': 'TRUE',
           'Unit Price Total Measure':'','Unit Price Total Measure Unit':'',
           'Unit Price Base Measure':'','Unit Price Base Measure Unit':'',
-          'Variant Barcode': '',
+          // El `Barcode:` del correo del distribuidor para este catno (RD lo trae a
+          // veces; TV, DBH y Subwax no). Nunca el SALESPAPER de un ZIP enlazado.
+          'Variant Barcode': eanDeDistribuidor(m.barcode),
           'Image Src': coverUrl,
           'Image Position': coverUrl ? '1' : '',
           'Image Alt Text': coverUrl ? `${title} - ${artist}` : '',
@@ -13129,6 +13141,9 @@ const STOCK_ESTADOS = {
   'error':       { label: 'error',         color: '#ff4040' },
 };
 
+// Lo que el worker dice del barcode de cada linea (stock-add.ts).
+const BARCODE_ESTADOS = { pondria: 'se pondría', puesto: 'puesto', 'ya-tiene': 'ya tenía (no se toca)', error: 'error' };
+
 function AddStockPanel({ filas, documento, source }) {
   const [secreto] = useMailSecret();
   const [numero, setNumero] = useState(documento?.numero || '');
@@ -13148,7 +13163,9 @@ function AddStockPanel({ filas, documento, source }) {
     try {
       const r = await fetchAdmin(`${WORKER_URL}?action=stock-add`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ invoice: ref, source, dry, items: items.map(({ sku, delta }) => ({ sku, delta })) }),
+        // barcode: el EAN de la factura, si lo trae. El worker solo lo pone si la
+        // variante no tiene ninguno y la suma de stock ha ido bien.
+        body: JSON.stringify({ invoice: ref, source, dry, items: items.map(({ sku, delta, barcode }) => (barcode ? { sku, delta, barcode } : { sku, delta })) }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) { setErr(d.error || `El worker respondió ${r.status}`); if (d.permisos) setResp({ permisos: d.permisos, resultados: [] }); }
@@ -13195,7 +13212,7 @@ function AddStockPanel({ filas, documento, source }) {
                   <td style={{padding:'4px 8px',color:S.text,whiteSpace:'nowrap'}}>+{f.delta}</td>
                   <td style={{padding:'4px 8px'}}>
                     {e&&<span style={{color:e.color,fontWeight:700,whiteSpace:'nowrap'}}>{e.label}</span>}
-                    {x&&<span style={{color:S.muted}}>{fmt(x)?` ${fmt(x)}`:''}{x.aplicadoEn&&x.estado==='ya-aplicado'?` · ${x.aplicadoEn.slice(0,16).replace('T',' ')}`:''}{x.motivo?` · ${x.motivo}`:''}</span>}
+                    {x&&<span style={{color:S.muted}}>{fmt(x)?` ${fmt(x)}`:''}{x.aplicadoEn&&x.estado==='ya-aplicado'?` · ${x.aplicadoEn.slice(0,16).replace('T',' ')}`:''}{x.motivo?` · ${x.motivo}`:''}{x.barcode?` · barcode ${BARCODE_ESTADOS[x.barcode] || x.barcode}${x.barcodeMotivo?` (${x.barcodeMotivo})`:''}`:''}</span>}
                   </td>
                   <td style={{padding:'4px 0 4px 8px',textAlign:'right'}}>
                     <button onClick={()=>lanzar(false, [f])} disabled={!listo||!!busy} title="Sumar solo este disco" style={{background:'none',border:`1px solid ${S.border}`,color:listo?S.text:S.muted,cursor:listo&&!busy?'pointer':'default',fontSize:8,padding:'2px 8px',borderRadius:2,fontFamily:'inherit',whiteSpace:'nowrap'}}>solo este</button>
@@ -13265,7 +13282,7 @@ function EnTiendaBloque({ results, live, documento, source }) {
     )}
     {liveRows.length>0&&(<>
       <AddStockPanel source={source} documento={documento}
-        filas={liveRows.map(r => ({ sku: skuDe(r), delta: parseInt(r['Variant Inventory Qty'], 10) || 0, titulo: titulo(r) })).filter(f => f.delta > 0)} />
+        filas={liveRows.map(r => ({ sku: skuDe(r), delta: parseInt(r['Variant Inventory Qty'], 10) || 0, titulo: titulo(r), barcode: r._ean || '' })).filter(f => f.delta > 0)} />
       <CompletarMediaPanel
         filas={liveRows.map(r => ({ sku: skuDe(r), titulo: titulo(r), imageUrl: r._coverUrl || '', tracks: r._tracks || [],
           notasHtml: String(r['Body (HTML)'] || '').replace(/<script[^>]*id="tracks"[^>]*>[\s\S]*?<\/script>/gi, '') }))} />

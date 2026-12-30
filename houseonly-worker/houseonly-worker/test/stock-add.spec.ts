@@ -12,12 +12,16 @@ const gql = vi.mocked(shopifyAdmin.shopifyAdminGraphQL);
 const FACTURA = "SI-TEST-001";
 
 /** Shopify falso: responde segun el tipo de consulta. */
-function tienda(opts: { tags?: string[]; ajusteFalla?: boolean; tagFalla?: boolean } = {}) {
+function tienda(opts: { tags?: string[]; ajusteFalla?: boolean; tagFalla?: boolean; barcode?: string; sinWriteProducts?: boolean; barcodeFalla?: boolean } = {}) {
 	gql.mockImplementation(async (_env: any, query: string, vars?: any) => {
-		if (query.includes("currentAppInstallation")) return { data: { currentAppInstallation: { accessScopes: [{ handle: "write_inventory" }, { handle: "read_inventory" }, { handle: "read_locations" }] } } };
+		if (query.includes("currentAppInstallation")) return { data: { currentAppInstallation: { accessScopes: [{ handle: "write_inventory" }, { handle: "read_inventory" }, { handle: "read_locations" }, ...(opts.sinWriteProducts ? [] : [{ handle: "write_products" }])] } } };
 		if (query.includes("locations(")) return { data: { locations: { edges: [{ node: { id: "gid://shopify/Location/1", name: "Madrid" } }] } } };
+		if (query.includes("productVariantsBulkUpdate")) {
+			if (opts.barcodeFalla) return { data: { productVariantsBulkUpdate: { productVariants: null, userErrors: [{ field: ["barcode"], message: "no" }] } } };
+			return { data: { productVariantsBulkUpdate: { productVariants: [{ id: vars.v[0].id, barcode: vars.v[0].barcode }], userErrors: [] } } };
+		}
 		if (query.includes("productVariants")) return { data: { productVariants: { edges: [{ node: {
-			sku: "UR-081", product: { id: "gid://shopify/Product/9", title: "Call Me", tags: opts.tags ?? [] },
+			id: "gid://shopify/ProductVariant/5", sku: "UR-081", barcode: opts.barcode ?? null, product: { id: "gid://shopify/Product/9", title: "Call Me", tags: opts.tags ?? [] },
 			inventoryItem: { id: "gid://shopify/InventoryItem/7", tracked: true, inventoryLevel: { quantities: [{ name: "available", quantity: -2 }] } },
 		} }] } } };
 		if (query.includes("inventoryAdjustQuantities")) {
@@ -33,10 +37,11 @@ function tienda(opts: { tags?: string[]; ajusteFalla?: boolean; tagFalla?: boole
 	});
 }
 
-const peticion = (dry: boolean) => new Request("https://w/?action=stock-add", {
+const peticion = (dry: boolean, barcode?: string) => new Request("https://w/?action=stock-add", {
 	method: "POST", headers: { "Content-Type": "application/json" },
-	body: JSON.stringify({ invoice: FACTURA, source: "rd", dry, items: [{ sku: "UR-081", delta: 5 }] }),
+	body: JSON.stringify({ invoice: FACTURA, source: "rd", dry, items: [{ sku: "UR-081", delta: 5, ...(barcode ? { barcode } : {}) }] }),
 });
+const llamadasBarcode = () => gql.mock.calls.filter(([, q]) => String(q).includes("productVariantsBulkUpdate"));
 const llamadasTagsRemove = () => gql.mock.calls.filter(([, q]) => String(q).includes("tagsRemove"));
 const registro = async () => env.STOCK_LEDGER.get(`stock:${FACTURA}:UR-081`, "json") as Promise<any>;
 
@@ -102,5 +107,53 @@ describe("stock-add: tag forthcoming", () => {
 		const d = await (await handleStockAdd(peticion(false), env as any, true)).json() as any;
 		expect(d.resultados[0].estado).toBe("ya-aplicado");
 		expect(llamadasTagsRemove()).toHaveLength(0);
+	});
+});
+
+describe("stock-add: barcode de la factura", () => {
+	const EAN = "4062548153385";
+	it("dry-run: avisa 'pondria' sin tocar la variante", async () => {
+		tienda({});
+		const d = await (await handleStockAdd(peticion(true, EAN), env as any, true)).json() as any;
+		expect(d.resultados[0]).toMatchObject({ estado: "sumaria", barcode: "pondria" });
+		expect(llamadasBarcode()).toHaveLength(0);
+	});
+	it("suma correcta y variante sin barcode: lo pone, solo ese campo, y lo anota", async () => {
+		tienda({});
+		const d = await (await handleStockAdd(peticion(false, EAN), env as any, true)).json() as any;
+		expect(d.resultados[0]).toMatchObject({ estado: "sumado", barcode: "puesto" });
+		const c = llamadasBarcode();
+		expect(c).toHaveLength(1);
+		expect(c[0][2]).toEqual({ p: "gid://shopify/Product/9", v: [{ id: "gid://shopify/ProductVariant/5", barcode: EAN }] });
+		expect((await registro()).barcode).toMatchObject({ estado: "puesto", ean: EAN });
+	});
+	it("nunca pisa un barcode que ya tiene", async () => {
+		tienda({ barcode: "827170383760" });
+		const d = await (await handleStockAdd(peticion(false, EAN), env as any, true)).json() as any;
+		expect(d.resultados[0]).toMatchObject({ estado: "sumado", barcode: "ya-tiene" });
+		expect(llamadasBarcode()).toHaveLength(0);
+	});
+	it("EAN con checksum malo o sin barcode en la linea: ni lo intenta ni dice nada", async () => {
+		tienda({});
+		const d = await (await handleStockAdd(peticion(false, "144160"), env as any, true)).json() as any;
+		expect(d.resultados[0].barcode).toBeUndefined();
+		expect(llamadasBarcode()).toHaveLength(0);
+	});
+	it("si poner el barcode falla, la suma se queda", async () => {
+		tienda({ barcodeFalla: true });
+		const d = await (await handleStockAdd(peticion(false, EAN), env as any, true)).json() as any;
+		expect(d.resultados[0]).toMatchObject({ estado: "sumado", barcode: "error", barcodeMotivo: "no" });
+		expect(await registro()).toMatchObject({ estado: "aplicado", barcode: { estado: "error" } });
+	});
+	it("sin write_products: no lo intenta y lo dice", async () => {
+		tienda({ sinWriteProducts: true });
+		const d = await (await handleStockAdd(peticion(false, EAN), env as any, true)).json() as any;
+		expect(d.resultados[0]).toMatchObject({ estado: "sumado", barcode: "error" });
+		expect(llamadasBarcode()).toHaveLength(0);
+	});
+	it("si la suma falla, no toca el barcode", async () => {
+		tienda({ ajusteFalla: true });
+		await handleStockAdd(peticion(false, EAN), env as any, true);
+		expect(llamadasBarcode()).toHaveLength(0);
 	});
 });
