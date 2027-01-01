@@ -870,6 +870,7 @@ function mergeItems(a: WishlistItem[], b: WishlistItem[]): WishlistItem[] {
 // See src/lib/shopify-admin.ts for full docs.
 
 import { runDiscogsRelist } from './lib/discogs-relist';
+import { BARRIDO_FAIL_KEY, runBarridoCanales, handleCanalesMode, handleCanalesBarrido, handleCanalesAplica } from './lib/canales';
 import { shopifyAdminGraphQL, getShopifyAdminToken } from './lib/shopify-admin';
 import {
   handleSyncBootstrap,
@@ -886,6 +887,7 @@ import {
   handlePendingReviewReject,
   pollDiscogsForSales,
   runRelinkCron,
+  handleShopifyInventoryWebhook,
   DISCOGS_USERNAME,
 } from './lib/sync';
 import { refreshDiscogsSnapshot } from './lib/discogs-snapshot';
@@ -1435,6 +1437,14 @@ export default {
     // POST ?action=sync-relink&page=N[&status=][&commit=1]  (Bearer)
     // Repairs listing ↔ Shopify SKU links so web-shop sales delist on Discogs.
     // Dry-run unless commit=1. See handleSyncRelink / scripts/relink-discogs.mjs.
+    // Reglas B (src/lib/canales.ts): interruptor, barrido y un SKU a mano. Bearer.
+    if (action === 'canales-mode') return await handleCanalesMode(request, env);
+    if (action === 'canales-barrido') return await handleCanalesBarrido(request, env);
+    if (action === 'canales-aplica' && request.method === 'POST') return await handleCanalesAplica(request, env);
+    // POST ?action=webhook-shopify-inventory — inventory_levels/update, firmado HMAC.
+    if (action === 'webhook-shopify-inventory' && request.method === 'POST') {
+      return await handleShopifyInventoryWebhook(request, env, ctx);
+    }
     if (action === 'sync-relink' && request.method === 'POST') {
       return await handleSyncRelink(request, env);
     }
@@ -3464,6 +3474,9 @@ export default {
         if (pass) await runEbayAutoBackfill(env, pass).catch(fail('meta:ebay_autobackfill_last_run'));
         const discogs429 = Boolean(pass?.discogs_429) || snap?.result === 'discogs_429';
         await runRelinkCron(env, { discogs429 }).catch(fail('meta:relink_cron_last_run'));
+        // 3b) reglas B (canales.ts): el plan de todo el catalogo desde el snapshot,
+        //     una vez por snapshot; en live, unas pocas acciones por pasada.
+        await runBarridoCanales(env, { discogs429 }).catch(fail(BARRIDO_FAIL_KEY));
         // 4) relistado de vendidos en Discogs con stock en Shopify (lista en KV;
         //    sin lista no hace nada). Tambien se salta tras un 429.
         if (!discogs429) {
