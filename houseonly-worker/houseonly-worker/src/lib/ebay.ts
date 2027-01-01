@@ -993,6 +993,48 @@ export async function withdrawOnEbayForShopifyOrder(
   }
 }
 
+// ── rules B (canales.ts): eBay follows Shopify stock ───────────────
+//
+// Stock >= 1 → a record ended because it sold elsewhere goes back in the queue
+// (the pass publishes it again; its stock check still holds it if the stock is
+// gone by then). Stock 0 → a live listing is ended. Never touched: excluded
+// (Eduardo's call), withdrawn_by_ebay (eBay's call), and sold: republishing an
+// offer that sold has not been tested, so the sweep only reports it.
+
+export type EbayStockAction = 'requeued' | 'withdrawn' | 'none' | 'sold_with_stock' | 'failed' | 'would_requeue' | 'would_withdraw';
+
+export async function ebayStatusOf(env: EbayEnv, sku: string): Promise<EbayItemStatus | null> {
+  return (await getItem(env, sku))?.status ?? null;
+}
+
+/** What eBay needs for this SKU's stock. Writes only when apply is true. */
+export async function ebayFollowStock(
+  env: EbayFullEnv, sku: string, stock: number, available: boolean, note: string, apply: boolean,
+): Promise<{ action: EbayStockAction; error?: string }> {
+  const it = await getItem(env, sku);
+  if (!it) return { action: 'none' };
+  if (available) {
+    if (it.status === 'sold') return { action: 'sold_with_stock' };
+    if (it.status !== 'withdrawn') return { action: 'none' };
+    if (!apply) return { action: 'would_requeue' };
+    await saveItem(env, { ...it, error: undefined, hold_reason: undefined, checked_at: undefined, listing_id: undefined }, 'queued', `back in stock (${note})`);
+    return { action: 'requeued' };
+  }
+  if (stock > 0 || it.status !== 'listed') return { action: 'none' };
+  if (!apply) return { action: 'would_withdraw' };
+  if (!ebayConfigured(env) || !it.offer_id) return { action: 'failed', error: 'eBay not configured' };
+  try {
+    await withdrawOffer(env, it.offer_id);
+    // Same as the order path: ebay:listing:<id> stays, a late eBay order still resolves.
+    await saveItem(env, it, 'withdrawn', `no stock in Shopify (${note})`);
+    return { action: 'withdrawn' };
+  } catch (e: any) {
+    const msg = e?.message || String(e);
+    await saveItem(env, { ...it, error: msg }, it.status, `withdraw failed: ${msg}`);
+    return { action: 'failed', error: msg };
+  }
+}
+
 // ── backfill: the existing catalogue ───────────────────────────────
 
 const BACKFILL_QUERY = `

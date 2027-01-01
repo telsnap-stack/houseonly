@@ -97,6 +97,12 @@ export interface DiscogsListing {
   condition?: string;
   sleeve_condition?: string;
   uri: string;
+  // Read side, for the exact copy of a Sold listing (canales.ts).
+  comments?: string;
+  allow_offers?: boolean;
+  weight?: number | string;
+  format_quantity?: number | string;
+  posted?: string;
 }
 
 export interface DiscogsOrderItem {

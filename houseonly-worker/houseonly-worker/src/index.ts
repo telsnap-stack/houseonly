@@ -870,6 +870,7 @@ function mergeItems(a: WishlistItem[], b: WishlistItem[]): WishlistItem[] {
 // See src/lib/shopify-admin.ts for full docs.
 
 import { runDiscogsRelist } from './lib/discogs-relist';
+import { BARRIDO_FAIL_KEY, runBarridoCanales, handleCanalesMode, handleCanalesBarrido, handleCanalesAplica } from './lib/canales';
 import { shopifyAdminGraphQL, getShopifyAdminToken } from './lib/shopify-admin';
 import {
   handleSyncBootstrap,
@@ -886,6 +887,7 @@ import {
   handlePendingReviewReject,
   pollDiscogsForSales,
   runRelinkCron,
+  handleShopifyInventoryWebhook,
   DISCOGS_USERNAME,
 } from './lib/sync';
 import { refreshDiscogsSnapshot } from './lib/discogs-snapshot';
@@ -961,7 +963,7 @@ import { handlePreorderRejects, handlePreorderReject, handlePreorderRejectUndo, 
 import { handleGoogleFeed, handleGoogleFeedRebuild, rebuildGoogleFeed } from './lib/google-feed';
 import { handleEuPricesSync, handleProductUpdateWebhook, runEuPrices, MAX_POR_PASADA } from './lib/eu-prices';
 import { pideRebuild } from './lib/pages-rebuild';
-import { handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
+import { DIVISA_CRON, handlePreciosDivisaSync, runPreciosDivisa } from './lib/precios-divisa';
 import { avisaPreciosDivisa } from './lib/precios-divisa-aviso';
 import { creaCarrito } from './lib/carrito.mjs';
 import { marcaSlugsRepetidos } from './lib/slug-repetidos';
@@ -1166,6 +1168,8 @@ const MIRROR_ALLOWED_HOSTS = new Set([
   'mcusercontent.com',   // Rubadub — Mailchimp sirve la funda bajo images/ o _compresseds/
   'triple-vision-assets.ams3.cdn.digitaloceanspaces.com',  // Triple Vision — su bucket
   'couch.inchbyinch.eu',  // Inch By Inch — portada y snippets mp3 de cada ficha (adjuntos publicos de su catalogo)
+  'play.syncrophone.fr',  // Syncrophone — snippets mp3 por pista de cada ficha (play.syncrophone.fr/syncro/<catno><cara>.mp3)
+  'www.syncrophone.fr',   // Syncrophone — portadas (/upload/image/…-grande.jpg), publicas sin sesion
   // gallery.mailchimp.com queda FUERA a proposito: ahi vive el logo de
   // cabecera de Rubadub, nunca una portada.
   // Add other distributor hosts here when needed:
@@ -1433,6 +1437,14 @@ export default {
     // POST ?action=sync-relink&page=N[&status=][&commit=1]  (Bearer)
     // Repairs listing ↔ Shopify SKU links so web-shop sales delist on Discogs.
     // Dry-run unless commit=1. See handleSyncRelink / scripts/relink-discogs.mjs.
+    // Reglas B (src/lib/canales.ts): interruptor, barrido y un SKU a mano. Bearer.
+    if (action === 'canales-mode') return await handleCanalesMode(request, env);
+    if (action === 'canales-barrido') return await handleCanalesBarrido(request, env);
+    if (action === 'canales-aplica' && request.method === 'POST') return await handleCanalesAplica(request, env);
+    // POST ?action=webhook-shopify-inventory — inventory_levels/update, firmado HMAC.
+    if (action === 'webhook-shopify-inventory' && request.method === 'POST') {
+      return await handleShopifyInventoryWebhook(request, env, ctx);
+    }
     if (action === 'sync-relink' && request.method === 'POST') {
       return await handleSyncRelink(request, env);
     }
@@ -3383,10 +3395,6 @@ export default {
       // enlazan a la ficha definitiva de cada disco.
       const slugs = marcaSlugsRepetidos(env);
       const precios = runEuPrices(env, { apply: true, max: MAX_POR_PASADA }).catch(() => null);
-      // Precios fijos en USD y GBP con el cambio de hoy (lib/precios-divisa.ts).
-      // Despues de los de la UE, para no competir por el cupo de Shopify. El
-      // error queda en meta:precios_divisa_last_run.
-      ctx.waitUntil(precios.then(() => runPreciosDivisa(env, { apply: true })).catch(() => null));
       // Con precios y URL ya puestos, el HTML estatico se reconstruye con ellos.
       ctx.waitUntil(Promise.all([precios, slugs]).then(() => pideRebuild(env)));
       ctx.waitUntil(
@@ -3416,6 +3424,15 @@ export default {
             JSON.stringify({ scheduled_at: new Date(event.scheduledTime).toISOString(), ok: false, error: err?.message || String(err) })),
         ),
       );
+      return;
+    }
+
+    // ── PRECIOS EN USD Y GBP (src/lib/precios-divisa.ts) ────
+    // Media hora despues de la tanda diaria: gastan el mismo cupo de Shopify y
+    // un cron dura como mucho 15 minutos, asi que no se pisan (el 2026-12-17 un
+    // lote se quedo sin escribir). El error queda en meta:precios_divisa_last_run.
+    if (event.cron === DIVISA_CRON) {
+      ctx.waitUntil(runPreciosDivisa(env, { apply: true }).catch(() => null));
       return;
     }
 
@@ -3457,6 +3474,9 @@ export default {
         if (pass) await runEbayAutoBackfill(env, pass).catch(fail('meta:ebay_autobackfill_last_run'));
         const discogs429 = Boolean(pass?.discogs_429) || snap?.result === 'discogs_429';
         await runRelinkCron(env, { discogs429 }).catch(fail('meta:relink_cron_last_run'));
+        // 3b) reglas B (canales.ts): el plan de todo el catalogo desde el snapshot,
+        //     una vez por snapshot; en live, unas pocas acciones por pasada.
+        await runBarridoCanales(env, { discogs429 }).catch(fail(BARRIDO_FAIL_KEY));
         // 4) relistado de vendidos en Discogs con stock en Shopify (lista en KV;
         //    sin lista no hace nada). Tambien se salta tras un 429.
         if (!discogs429) {

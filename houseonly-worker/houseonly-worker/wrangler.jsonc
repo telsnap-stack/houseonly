@@ -73,7 +73,8 @@
     //        correr en los dos. Staging se prueba a mano con ?action=ebay-run.
     // 41   — bandeja de escucha (LISTEN_CRON en src/lib/listen.ts): ingesta de
     //        audio de RD/TV. No hace nada hasta meta:listen_mode = live.
-    "crons": ["7,22,37,52 * * * *", "0 6 * * *", "3,18,33,48 * * * *", "41 * * * *"]
+    // 06:30 — precios en USD y GBP (DIVISA_CRON en src/lib/precios-divisa.ts).
+    "crons": ["7,22,37,52 * * * *", "0 6 * * *", "30 6 * * *", "3,18,33,48 * * * *", "41 * * * *"]
   },
   "env": {
     "staging": {
@@ -132,7 +133,7 @@
       // + la bandeja de escucha (:41), que no toca Discogs. Su audio va a
       // listen-staging/ de houseonly-listen (compartido con prod) para no pisar listen/.
       "triggers": {
-        "crons": ["0 6 * * *", "41 * * * *"]
+        "crons": ["0 6 * * *", "30 6 * * *", "41 * * * *"]
       },
       "vars": {
         "LISTEN_R2_PREFIX": "listen-staging/",

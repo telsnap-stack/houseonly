@@ -55,11 +55,13 @@ import {
 } from './discogs-skip';
 import { withdrawOnEbayForShopifyOrder, enqueueNewProductForEbay, type EbayFullEnv } from './ebay';
 import { fijaPreciosDeProducto } from './eu-prices';
+import { aplicaStock, getCanalesMode, normCat, catnoAliasValido, type AplicaResult } from './canales';
 import { fijaDivisasDeProducto } from './precios-divisa';
 
 export const DISCOGS_USERNAME = 'houseonly';
 const SHOPIFY_ORDERS_CREATE_TOPIC = 'ORDERS_CREATE';
 const SHOPIFY_PRODUCTS_CREATE_TOPIC = 'PRODUCTS_CREATE';
+const SHOPIFY_INVENTORY_LEVELS_UPDATE_TOPIC = 'INVENTORY_LEVELS_UPDATE';
 
 // ── FASE 3.5B: AUTO-LIST CONSTANTS ──────────────────────────────────
 // Discogs price = Shopify price × this multiplier (Discogs sells a bit
@@ -76,7 +78,7 @@ const WEIGHT_DOUBLE_LP = 900;
 // way. Deep Jungle (dj) is a direct-from-label order (2026-07 proforma).
 // The Discogs matcher uses catno/label/artist/title (not genre), so all
 // sources are matchable even though W&S lacks genre at import time.
-const ACCEPTED_SOURCE_TAGS = ['source:ws', 'source:kudos', 'source:dbh', 'source:mt', 'source:tv', 'source:rd', 'source:dj', 'source:subwax', 'source:phantom', 'source:inchbyinch'];
+const ACCEPTED_SOURCE_TAGS = ['source:ws', 'source:kudos', 'source:dbh', 'source:mt', 'source:tv', 'source:rd', 'source:dj', 'source:subwax', 'source:phantom', 'source:inchbyinch', 'source:syncrophone'];
 
 // Status values from Discogs we consider "firm sale" — we reduce Shopify
 // inventory when an order reaches one of these. Earlier states ("New Order",
@@ -875,6 +877,26 @@ export async function handleShopifyOrderWebhook(
     }
   }
 
+  // Rules B (canales.ts). In live the order no longer delists blindly: every
+  // SKU goes through aplicaStock, which reads Shopify's stock after the sale —
+  // 0 → withdrawn on Discogs and eBay, >= 1 → stays (a Discogs sale with stock
+  // left gets its copy). Any sales channel lands here the same way (web, POS,
+  // the Discogs poll, eBay, Amazon through Marketplace Connect). In dry the
+  // old path below runs unchanged and aplicaStock only records its plan.
+  const canalesMode = await getCanalesMode(env);
+  const orderSkus = [...new Set(lineItems.map((i) => (i.sku || '').trim()).filter(Boolean))];
+  if (canalesMode !== 'off' && orderSkus.length > 0) {
+    ctx.waitUntil((async () => {
+      const items: AplicaResult[] = [];
+      for (const sku of orderSkus) items.push(await aplicaStock(env as unknown as SyncAdminEnv, sku, `pedido ${orderId}`, { mode: canalesMode }));
+      await env.SYNC_STATE.put(`canales-pedido:${orderId}`, JSON.stringify({ orderId, source_name: body.source_name ?? null, at: new Date().toISOString(), items }),
+        { expirationTtl: 30 * 24 * 60 * 60 });
+    })().catch((e: any) => console.error(JSON.stringify({ event: 'canales_order_failed', order_id: orderId, error: e?.message || String(e) }))));
+  }
+  if (canalesMode === 'live') {
+    return jsonResponse({ ok: true, order_id: orderId, canales: 'live', skus: orderSkus, processed_line_items: lineItems.length });
+  }
+
   // 6. Schedule Discogs API calls in the background so we can return 200
   //    immediately. Shopify needs us to respond in <5 seconds; the Discogs
   //    delist call can take 1-2 seconds per item.
@@ -932,6 +954,46 @@ async function delistOnDiscogs(
   );
 }
 
+// ── RULES B: inventory_levels/update ────────────────────────────────
+//
+// Shopify sends {inventory_item_id, location_id, available, updated_at,
+// admin_graphql_api_id} on every stock change at a location: a restock, a
+// manual edit, a sale. The SKU comes from the inventory item; aplicaStock
+// reads the variant's total stock itself, so which location changed does not
+// matter. Off / dry behave as in canales.ts (dry only records the plan).
+
+const INVENTORY_ITEM_SKU = `
+  query canalesInventoryItem($id: ID!) { inventoryItem(id: $id) { sku } }
+`;
+
+export async function handleShopifyInventoryWebhook(
+  request: Request,
+  env: SyncAdminEnv,
+  ctx: ExecutionContext,
+): Promise<Response> {
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch (e: any) {
+    return jsonResponse({ error: 'could not read body', message: e?.message }, 400);
+  }
+  const valid = await validateShopifyWebhookHmac(rawBody, request.headers.get('x-shopify-hmac-sha256'), env.SHOPIFY_ADMIN_CLIENT_SECRET);
+  if (!valid) return jsonResponse({ error: 'invalid hmac' }, 401);
+  let body: { inventory_item_id?: number; admin_graphql_api_id?: string; available?: number | null };
+  try { body = JSON.parse(rawBody); } catch (e: any) {
+    return jsonResponse({ error: 'invalid json', message: e?.message }, 400);
+  }
+  const mode = await getCanalesMode(env);
+  if (mode === 'off') return jsonResponse({ ok: true, canales: 'off' });
+  const itemId = body.inventory_item_id ? `gid://shopify/InventoryItem/${body.inventory_item_id}` : '';
+  if (!itemId) return jsonResponse({ ok: true, processed: 0, reason: 'no inventory_item_id' });
+  ctx.waitUntil((async () => {
+    const r = await shopifyAdminGraphQL(env, INVENTORY_ITEM_SKU, { id: itemId });
+    const sku = String(r?.data?.inventoryItem?.sku || '').trim();
+    if (!sku) return;
+    await aplicaStock(env, sku, `inventario ${body.inventory_item_id} → ${body.available ?? '?'}`, { mode });
+  })().catch((e: any) => console.error(JSON.stringify({ event: 'canales_inventory_failed', inventory_item_id: body.inventory_item_id, error: e?.message || String(e) }))));
+  return jsonResponse({ ok: true, canales: mode });
+}
+
 // ── FASE 3D: WEBHOOK REGISTRATION ───────────────────────────────────
 //
 // One-shot admin endpoint to register the Shopify orders/create webhook
@@ -944,6 +1006,8 @@ async function delistOnDiscogs(
 
 interface RegisterWebhookBody {
   worker_url?: string;
+  // 'inventory' → inventory_levels/update (rules B). Omitted → orders/create.
+  topic?: string;
 }
 
 export async function handleRegisterWebhook(
@@ -970,13 +1034,15 @@ export async function handleRegisterWebhook(
     }, 400);
   }
 
-  const webhookUri = `${workerUrl}/?action=webhook-shopify-order`;
+  const inventory = body.topic === 'inventory';
+  const topic = inventory ? SHOPIFY_INVENTORY_LEVELS_UPDATE_TOPIC : SHOPIFY_ORDERS_CREATE_TOPIC;
+  const webhookUri = `${workerUrl}/?action=${inventory ? 'webhook-shopify-inventory' : 'webhook-shopify-order'}`;
 
   // Check existing subscriptions first to avoid duplicate-error noise
   try {
     const existing = await listShopifyWebhooks(env);
     const dup = existing.find(
-      w => w.topic === SHOPIFY_ORDERS_CREATE_TOPIC && w.uri === webhookUri,
+      w => w.topic === topic && w.uri === webhookUri,
     );
     if (dup) {
       return jsonResponse({
@@ -994,7 +1060,7 @@ export async function handleRegisterWebhook(
     }, 502);
   }
 
-  const result = await registerShopifyWebhook(env, SHOPIFY_ORDERS_CREATE_TOPIC, webhookUri);
+  const result = await registerShopifyWebhook(env, topic, webhookUri);
   if (!result.ok) {
     return jsonResponse({ error: 'registration failed', ...result }, 502);
   }
@@ -1027,6 +1093,31 @@ export async function getListingMapping(
   const raw = await env.SYNC_STATE.get(`listing:${listingId}`);
   if (!raw) return null;
   try { return JSON.parse(raw) as ListingMapping; } catch { return null; }
+}
+
+/** KV keys of the aliases of a release / catno (canales.ts, written 2026-12-30 on). */
+function aliasKeys(releaseId?: number, catno?: string): string[] {
+  const keys: string[] = [];
+  if (releaseId) keys.push(`alias:release:${releaseId}`);
+  for (const c of String(catno || '').split(/[,;]/).map(normCat)) if (catnoAliasValido(c)) keys.push(`alias:catno:${c}`);
+  return keys;
+}
+
+/**
+ * The SKU a listing was linked to by alias: by release first, then by catno.
+ * Null when there is none or two catno aliases disagree.
+ */
+export async function aliasSkuFor(env: SyncEnv, releaseId?: number, catno?: string): Promise<string | null> {
+  const keys = aliasKeys(releaseId, catno);
+  const found: string[] = [];
+  for (const k of keys) {
+    try {
+      const m = JSON.parse((await env.SYNC_STATE.get(k)) || 'null');
+      if (m?.sku) { if (k.startsWith('alias:release:')) return m.sku; found.push(m.sku); }
+    } catch { /* a corrupt alias is no alias */ }
+  }
+  const uniq = [...new Set(found)];
+  return uniq.length === 1 ? uniq[0] : null;
 }
 
 // ── FASE 3E: SCHEDULED POLL OF DISCOGS ORDERS ───────────────────────
@@ -1330,7 +1421,10 @@ export async function pollDiscogsForSales(env: SyncAdminEnv): Promise<PollResult
           // ARE the Discogs catno (e.g. DMND010), so a listing created outside
           // our auto-list flow (no external_id) still resolves. Cache whichever
           // we find so future polls skip the lookup.
+          // Between the two, the aliases (canales.ts): a listing Eduardo made
+          // by hand under another catno resolves to the SKU it was linked to.
           sku = (listing.external_id || '').trim()
+            || (await aliasSkuFor(env, listing.release?.id, listing.release?.catalog_number))
             || (listing.release?.catalog_number || '').trim()
             || null;
           if (sku) {
@@ -2224,7 +2318,8 @@ function jsonResponse(data: any, status = 200): Response {
 // else (e.g. BOND12081 → BOND12081C) is reported with candidates and written
 // only if Eduardo approves that listing → SKU pair in the body. Existing keys
 // are never deleted, and a SKU already linked to ANOTHER listing is reported,
-// never overwritten.
+// never overwritten — unless that other listing is gone on Discogs (Sold or
+// deleted) and this one is For Sale: then the SKU moves to it (2026-12-18).
 //
 // Two more rules (2026-10-22):
 //   - A SOLD listing never creates or changes a mapping ('sold', report only).
@@ -2233,6 +2328,9 @@ function jsonResponse(data: any, status = 200): Response {
 //   - Two or more live listings resolving to the same SKU in one run are all
 //     'conflict': which one owns the SKU is a human call (VP014, RMCE021 had
 //     two live copies; SOULR055 had two different releases sharing a catno).
+
+// Most links to gone listings checked per inventory page (one Discogs call each).
+const RELINK_DEAD_CHECKS_PER_PAGE = 5;
 
 type RelinkOutcome = 'ok' | 'fix' | 'approved' | 'ambiguous' | 'unresolved' | 'conflict' | 'sold';
 
@@ -2276,14 +2374,38 @@ export async function relinkPage(
   }
 
   // Candidates per listing, and one batched Shopify search for all of them.
-  const rows = await Promise.all(inv.listings.map(async (l) => {
-    const cached = (await getListingMapping(env, l.id))?.sku || '';
+  // The cached links and the aliases come in bulk reads (100 keys = one KV
+  // operation): this runs inside the eBay cron, which has other work to do.
+  const kvKeys = new Set<string>();
+  for (const l of inv.listings) {
+    kvKeys.add(`listing:${l.id}`);
+    for (const k of aliasKeys(l.release?.id, l.release?.catalog_number)) kvKeys.add(k);
+  }
+  const kvVals = new Map<string, any>();
+  const keyList = [...kvKeys];
+  for (let i = 0; i < keyList.length; i += 100) {
+    const part = await (env.SYNC_STATE as any).get(keyList.slice(i, i + 100)) as Map<string, string | null>;
+    for (const [k, v] of part) { try { kvVals.set(k, v ? JSON.parse(v) : null); } catch { kvVals.set(k, null); } }
+  }
+  const aliasOf = (l: DiscogsListing) => {
+    const keys = aliasKeys(l.release?.id, l.release?.catalog_number);
+    const rel = keys.find((k) => k.startsWith('alias:release:'));
+    if (rel && kvVals.get(rel)?.sku) return String(kvVals.get(rel).sku);
+    const cat = [...new Set(keys.filter((k) => k.startsWith('alias:catno:')).map((k) => kvVals.get(k)?.sku).filter(Boolean))];
+    return cat.length === 1 ? String(cat[0]) : '';
+  };
+  const rows = inv.listings.map((l) => {
+    const cached = String(kvVals.get(`listing:${l.id}`)?.sku || '');
+    const alias = aliasOf(l);
     const cands = [...new Set([l.external_id || '', l.release?.catalog_number || '', cached]
       .map((s) => s.trim()).filter(Boolean))];
-    return { l, cached, cands };
-  }));
+    return { l, cached, alias, cands };
+  });
   const terms = new Set<string>();
-  for (const r of rows) for (const c of r.cands) { terms.add(c); terms.add(normSku(c)); }
+  for (const r of rows) {
+    for (const c of r.cands) { terms.add(c); terms.add(normSku(c)); }
+    if (r.alias) terms.add(r.alias);
+  }
   for (const s of Object.values(approve)) terms.add(String(s));
   let variants: Awaited<ReturnType<typeof searchVariantsBySkus>>;
   try {
@@ -2291,6 +2413,19 @@ export async function relinkPage(
   } catch (e: any) {
     throw new Error(`Shopify search failed: ${e?.message || e}`);
   }
+
+  // Rules of the 2026-12-30 cross, in order: external_id equal to a SKU, the
+  // cached KV link, the alias (release, then catno), and only then the catno.
+  // The first step that gives exactly one SKU wins; before 2026-12-31 all the
+  // candidates were pooled, so an external_id and a catno pointing at two
+  // editions made the listing ambiguous even with the right SKU in hand.
+  const exactOne = (s: string) => {
+    if (!s) return undefined;
+    const m = variants.filter((v) => v.sku === s);
+    return m.length === 1 ? m[0] : undefined;
+  };
+  const orderedMatch = (r: { l: DiscogsListing; cached: string; alias: string }) =>
+    exactOne((r.l.external_id || '').trim()) || exactOne(r.cached) || exactOne(r.alias);
 
   // Unresolved listings get a prefix search for hints (BOND12081 → BOND12081C).
   const matchFor = (cands: string[]) => {
@@ -2310,9 +2445,12 @@ export async function relinkPage(
   // Pass 1: every listing's candidate SKU, before anything is written, so two
   // live listings claiming one SKU are seen together (the per-listing check
   // below only sees mappings already in KV).
-  const proposed = rows.map(({ l, cands }) => {
+  const proposed = rows.map((r) => {
+    const { l, cands } = r;
     const approvedSku = approve[String(l.id)];
     if (approvedSku) return variants.find((v) => v.sku === approvedSku)?.sku;
+    const o = orderedMatch(r);
+    if (o) return o.sku;
     const m = matchFor(cands);
     return m.length === 1 ? m[0].sku : undefined;
   });
@@ -2323,7 +2461,35 @@ export async function relinkPage(
     liveBySku.set(sku, [...(liveBySku.get(sku) || []), l.id]);
   });
 
-  for (const { l, cached, cands } of rows) {
+  // A SKU linked to a listing that is gone (Sold, or deleted: 404) is re-pointed
+  // to the live one (2026-12-18: 41 SKUs still pointed at copies sold or
+  // deleted before a manual re-upload, so a web sale could not delist the live
+  // listing). One Discogs call per check, a few per page; at a 429 or any other
+  // failure the old link stays and the SKU is reported as a conflict.
+  const deadReason = new Map<number, string>();
+  let deadChecks = 0;
+  let deadBlocked = false;
+  const deadListing = async (id: number): Promise<boolean> => {
+    if (deadReason.has(id)) return true;
+    if (deadBlocked || deadChecks >= RELINK_DEAD_CHECKS_PER_PAGE) return false;
+    deadChecks++;
+    try {
+      const old = await getListing(env.DISCOGS_TOKEN, id);
+      if (old.status === 'Sold') { deadReason.set(id, 'sold'); return true; }
+      // Rules B: the SKU belongs to the live listing. A Draft link (withdrawn at
+      // stock 0, or a spare copy) gives way to a For Sale one.
+      if (old.status === 'Draft') { deadReason.set(id, 'draft'); return true; }
+      return false;
+    } catch (e: any) {
+      const msg = e?.message || String(e);
+      if (/\b404\b/.test(msg)) { deadReason.set(id, 'deleted'); return true; }
+      if (/\b429\b/.test(msg)) deadBlocked = true;
+      return false;
+    }
+  };
+
+  for (const r of rows) {
+    const { l, cached, cands } = r;
     const approvedSku = approve[String(l.id)];
     let target: (typeof variants)[number] | undefined;
     let outcome: RelinkOutcome;
@@ -2333,9 +2499,24 @@ export async function relinkPage(
       target = variants.find((v) => v.sku === approvedSku);
       outcome = target ? 'approved' : 'unresolved';
       if (!target) hints = [{ error: `approved SKU "${approvedSku}" not found in Shopify (exact)` }];
+    } else if (orderedMatch(r)) {
+      target = orderedMatch(r); outcome = 'fix';
     } else {
       const m = matchFor(cands);
-      if (m.length === 1) { target = m[0]; outcome = 'fix'; }
+      // Catno only when unambiguous: another edition in Shopify whose SKU
+      // extends this one (BOND12081 → BOND12081C) makes it a human call.
+      let family: any[] = [];
+      if (m.length === 1) {
+        const k = normSku(m[0].sku);
+        try {
+          family = k.length >= 4 ? (await shopifyPrefixSearch(env, `sku:${k}*`))
+            .filter((v) => v.sku !== m[0].sku && normSku(v.sku).startsWith(k) && normSku(v.sku).length - k.length <= 3) : [];
+        } catch { family = []; }
+      }
+      if (m.length === 1 && family.length) {
+        outcome = 'ambiguous';
+        hints = [m[0], ...family].map((v: any) => ({ sku: v.sku, stock: v.inventoryQuantity, title: v.title }));
+      } else if (m.length === 1) { target = m[0]; outcome = 'fix'; }
       else if (m.length > 1) { outcome = 'ambiguous'; hints = m.map((v) => ({ sku: v.sku, stock: v.inventoryQuantity, title: v.title })); }
       else {
         outcome = 'unresolved';
@@ -2363,13 +2544,19 @@ export async function relinkPage(
       } else if (siblings.length > 0) {
         outcome = 'conflict';
         hints = [{ sku: target.sku, other_live_listings: siblings, already_linked_to: current?.listing_id ?? null }];
-      } else if (current?.listing_id && current.listing_id !== l.id) {
+      } else if (current?.listing_id && current.listing_id !== l.id
+        && !(l.status === 'For Sale' && (await deadListing(current.listing_id)))) {
         outcome = 'conflict';
         hints = [{ sku: target.sku, already_linked_to: current.listing_id }];
-      } else if (commit) {
-        const now = new Date().toISOString();
-        await env.SYNC_STATE.put(`listing:${l.id}`, JSON.stringify({ sku: target.sku, status: l.status }));
-        await env.SYNC_STATE.put(`sku:${target.sku}`, JSON.stringify({ listing_id: l.id, status: l.status, synced_at: now }));
+      } else {
+        if (current?.listing_id && current.listing_id !== l.id) {
+          hints = [{ sku: target.sku, replaces: current.listing_id, was: deadReason.get(current.listing_id) }];
+        }
+        if (commit) {
+          const now = new Date().toISOString();
+          await env.SYNC_STATE.put(`listing:${l.id}`, JSON.stringify({ sku: target.sku, status: l.status }));
+          await env.SYNC_STATE.put(`sku:${target.sku}`, JSON.stringify({ listing_id: l.id, status: l.status, synced_at: now }));
+        }
       }
       if (l.status === 'For Sale' && target.inventoryQuantity !== null && target.inventoryQuantity <= 0) {
         noStock.push({ listing_id: l.id, sku: target.sku, stock: target.inventoryQuantity, title: target.title });
