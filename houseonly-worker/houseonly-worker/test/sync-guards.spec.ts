@@ -456,3 +456,52 @@ describe("sync-relink", () => {
 		});
 	});
 });
+
+// 2027-01-01: a discogs:no record uploaded to Discogs by hand loses the tag once linked.
+describe("relink removes discogs:no from a newly linked record", () => {
+	const inv = (listings: any[]) => vi.mocked(discogs.getInventory).mockResolvedValue({
+		pagination: { page: 1, pages: 1, per_page: 100, items: listings.length }, listings,
+	} as any);
+	const run = async (qs = "") => (await handleSyncRelink(new Request(`https://w.test/?action=sync-relink${qs}`, {
+		method: "POST", headers: { Authorization: "Bearer bs_test", "Content-Type": "application/json" }, body: "{}",
+	}), env as any)).json() as any;
+	const gqlCalls = () => vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mock.calls.map((c) => String(c[1]));
+
+	beforeEach(async () => {
+		(env as any).BOOTSTRAP_AUTH_SECRET = "bs_test";
+		(env as any).DISCOGS_TOKEN = "dt_test";
+		await env.SYNC_STATE.delete(`listing:${LISTING_ID}`);
+		vi.mocked(shopifyAdmin.searchVariantsBySkus).mockResolvedValue([
+			{ id: "v1", sku: "HW030", inventoryQuantity: 2, title: "Lost Housetracks", status: "ACTIVE" },
+		]);
+		vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mockImplementation(async (_e: any, q: string) => {
+			if (q.includes("tagsRemove")) return { data: { tagsRemove: { node: { id: "gid://shopify/Product/1" }, userErrors: [] } } } as any;
+			if (q.includes("product{ id tags }")) return { data: { productVariants: { nodes: [{ sku: "HW030", product: { id: "gid://shopify/Product/1", tags: ["genre:house", "discogs:no"] } }] } } } as any;
+			return { data: { productVariants: { nodes: [] } } } as any;
+		});
+	});
+
+	it("removes only that tag, only with commit=1, and only on the first link", async () => {
+		inv([{ id: 50, status: "For Sale", external_id: "HW030", release: { catalog_number: "HW030", description: "x" } }]);
+		const dry = await run();
+		expect(dry.discogs_no_quitada).toEqual([]);
+		expect(gqlCalls().some((q) => q.includes("tagsRemove"))).toBe(false);
+
+		const live = await run("&commit=1");
+		expect(live.discogs_no_quitada).toEqual([{ sku: "HW030", ok: true }]);
+		const call = vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mock.calls.find((c) => String(c[1]).includes("tagsRemove"))!;
+		expect(call[2]).toEqual({ id: "gid://shopify/Product/1", tags: ["discogs:no"] });
+
+		vi.mocked(shopifyAdmin.shopifyAdminGraphQL).mockClear();
+		const again = await run("&commit=1");
+		expect(again.counts.ok).toBe(1);
+		expect(gqlCalls().some((q) => q.includes("tagsRemove"))).toBe(false);
+	});
+
+	it("leaves the tag on a Draft link", async () => {
+		inv([{ id: 51, status: "Draft", external_id: "HW030", release: { catalog_number: "HW030", description: "x" } }]);
+		const r = await run("&commit=1");
+		expect(r.counts.fix).toBe(1);
+		expect(gqlCalls().some((q) => q.includes("tagsRemove"))).toBe(false);
+	});
+});
