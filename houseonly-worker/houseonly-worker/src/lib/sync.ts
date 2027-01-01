@@ -2362,6 +2362,37 @@ export async function handleSyncRelink(request: Request, env: SyncAdminEnv): Pro
  * endpoint above and the cron (runRelinkCron). Throws on a Discogs or Shopify
  * failure; writes only when commit is true.
  */
+// Eduardo (2027-01-01): a record tagged discogs:no that he uploads to Discogs by
+// hand loses the tag once the relink links it, so eBay and the lists stop
+// treating it as Shopify-only. Only the exact tag goes; failures are reported,
+// never thrown: the link itself is already written.
+export const DISCOGS_NO_LOG_KEY = 'meta:discogs_no_quitada';
+export async function quitaDiscogsNo(env: SyncAdminEnv, skus: string[]): Promise<Array<{ sku: string; ok: boolean; motivo?: string }>> {
+  const out: Array<{ sku: string; ok: boolean; motivo?: string }> = [];
+  const uniq = [...new Set(skus.map((s) => s.trim()).filter(Boolean))];
+  for (let i = 0; i < uniq.length; i += 40) {
+    const part = uniq.slice(i, i + 40);
+    const q = part.map((s) => `sku:"${s.replace(/"/g, '\\"')}"`).join(' OR ');
+    const r = await shopifyAdminGraphQL(env, `query($q:String!){ productVariants(first: 100, query: $q){ nodes{ sku product{ id tags } } } }`, { q });
+    for (const n of r?.data?.productVariants?.nodes || []) {
+      const sku = typeof n?.sku === 'string' ? n.sku.trim() : '';
+      if (!part.includes(sku) || !n.product?.id) continue;
+      const tags = (n.product.tags || []).filter((t: string) => String(t).trim().toLowerCase() === 'discogs:no');
+      if (!tags.length) continue;
+      try {
+        const m = await shopifyAdminGraphQL(env, `mutation($id: ID!, $tags: [String!]!){ tagsRemove(id: $id, tags: $tags){ node{ id } userErrors{ field message } } }`, { id: n.product.id, tags });
+        const errs = [...(m?.errors || []), ...(m?.data?.tagsRemove?.userErrors || [])];
+        out.push(errs.length || !m?.data?.tagsRemove?.node
+          ? { sku, ok: false, motivo: errs.map((e: any) => e.message).join('; ') || 'Shopify no confirmó tagsRemove' }
+          : { sku, ok: true });
+      } catch (e: any) {
+        out.push({ sku, ok: false, motivo: e?.message || String(e) });
+      }
+    }
+  }
+  return out;
+}
+
 export async function relinkPage(
   env: SyncAdminEnv,
   { page, status, commit, approve = {} }: { page: number; status: 'For Sale' | 'Draft'; commit: boolean; approve?: Record<string, string> },
@@ -2441,6 +2472,7 @@ export async function relinkPage(
   const report: any[] = [];
   const counts: Record<RelinkOutcome, number> = { ok: 0, fix: 0, approved: 0, ambiguous: 0, unresolved: 0, conflict: 0, sold: 0 };
   const noStock: any[] = [];
+  const nuevosForSale: string[] = [];
 
   // Pass 1: every listing's candidate SKU, before anything is written, so two
   // live listings claiming one SKU are seen together (the per-listing check
@@ -2556,6 +2588,7 @@ export async function relinkPage(
           const now = new Date().toISOString();
           await env.SYNC_STATE.put(`listing:${l.id}`, JSON.stringify({ sku: target.sku, status: l.status }));
           await env.SYNC_STATE.put(`sku:${target.sku}`, JSON.stringify({ listing_id: l.id, status: l.status, synced_at: now }));
+          if (l.status === 'For Sale') nuevosForSale.push(target.sku);
         }
       }
       if (l.status === 'For Sale' && target.inventoryQuantity !== null && target.inventoryQuantity <= 0) {
@@ -2580,6 +2613,12 @@ export async function relinkPage(
     }
   }
 
+  let discogsNo: Array<{ sku: string; ok: boolean; motivo?: string }> = [];
+  if (nuevosForSale.length) {
+    try { discogsNo = await quitaDiscogsNo(env, nuevosForSale); }
+    catch (e: any) { discogsNo = nuevosForSale.map((sku) => ({ sku, ok: false, motivo: e?.message || String(e) })); }
+  }
+
   return {
     page,
     pages: inv.pagination.pages,
@@ -2589,6 +2628,8 @@ export async function relinkPage(
     counts,
     // Live on Discogs while Shopify has none: sell it there and it cannot ship.
     for_sale_without_stock: noStock,
+    // discogs:no removed from the records linked on this page (only those that had it).
+    discogs_no_quitada: discogsNo,
     listings: report,
   };
 }
@@ -2638,6 +2679,13 @@ export async function runRelinkCron(env: SyncAdminEnv, opts: { discogs429?: bool
       ? { status: cur.status, page: cur.page + 1 }
       : { status: RELINK_STATUSES[(i + 1) % RELINK_STATUSES.length], page: 1 };
     summary = { at, ok: true, status: cur.status, page: cur.page, pages: r.pages, counts: r.counts };
+    if (r.discogs_no_quitada.length) {
+      summary.discogs_no_quitada = r.discogs_no_quitada;
+      // A running record, newest first, so the removals stay visible after the next page overwrites the summary.
+      let log: any[] = [];
+      try { log = JSON.parse((await env.SYNC_STATE.get(DISCOGS_NO_LOG_KEY)) || '[]'); } catch { log = []; }
+      await env.SYNC_STATE.put(DISCOGS_NO_LOG_KEY, JSON.stringify([...r.discogs_no_quitada.map((x) => ({ at, ...x })), ...log].slice(0, 300)));
+    }
   } catch (e: any) {
     // Same page next run (a 429 is the usual cause).
     summary = { at, ok: false, status: cur.status, page: cur.page, error: e?.message || String(e) };
