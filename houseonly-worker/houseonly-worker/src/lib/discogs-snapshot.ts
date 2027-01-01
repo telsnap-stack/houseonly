@@ -34,6 +34,12 @@ export interface SnapshotListing {
   currency: string;
   condition?: string;          // 'Mint (M)', 'Near Mint (NM or M-)', …
   sleeve_condition?: string;
+  // For the channel sweep (canales.ts): which SKU the listing belongs to.
+  // Only API reads carry them; a CSV seed leaves them out.
+  ext?: string;                // external_id (the SKU, when we set it)
+  rel?: number;                // release id
+  cat?: string;                // release catalog number
+  posted?: string;             // listing date (newest wins among duplicates)
 }
 
 export interface DiscogsSnapshot {
@@ -151,6 +157,10 @@ const fromApi = (l: DiscogsListing): SnapshotListing => ({
   currency: String(l.price?.currency || ''),
   condition: l.condition || undefined,
   sleeve_condition: l.sleeve_condition || undefined,
+  ext: (l.external_id || '').trim() || undefined,
+  rel: l.release?.id || undefined,
+  cat: (l.release?.catalog_number || '').trim() || undefined,
+  posted: l.posted || undefined,
 });
 
 export interface SnapshotRefreshResult {
